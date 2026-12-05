@@ -1,0 +1,97 @@
+package web
+
+type learningLink struct {
+    title, href, lang, flag string
+}
+
+templ learningPage(lang, title string, back learningLink, content templ.Component) {
+    <!DOCTYPE html>
+    <html lang={ lang }>
+        <head>
+            <meta charset="utf-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <title>{ title } | iaccountant</title>
+            <link rel="stylesheet" href="/assets/home.css"/>
+        </head>
+        <body>
+            <a class="skip-link" href="#main">{ homeText(lang).skip }</a>
+            @siteHeader(lang, "")
+            <main id="main" class="shell learning">
+                <a class="text-link learning-back" href={ back.href }>
+                    <span aria-hidden="true">←</span> { back.title }
+                </a>
+                @content
+            </main>
+            @siteFooter(lang, homeText(lang).notice)
+        </body>
+    </html>
+}
+
+templ learningChoices(title, intro string, links []learningLink) {
+    <h1>{ title }</h1>
+    <p class="learning-intro">{ intro }</p>
+    <ul class="track-grid learning-options">
+        for _, link := range links {
+            <li>
+                <a
+                    class="learning-card"
+                    href={ link.href }
+                    if link.lang != "" {
+                        lang={ link.lang }
+                        hreflang={ link.lang }
+                    }
+                >
+                    if link.flag != "" {
+                        <span class={ "flag " + link.flag } aria-hidden="true"></span>
+                    }
+                    <strong>{ link.title }</strong>
+                    <span class="learning-arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+templ learningContents(title, intro string, sections []outlineSection) {
+    <h1>{ title }</h1>
+    <p class="learning-intro">{ intro }</p>
+    <ol class="learning-options section-list">
+        for _, section := range sections {
+            <li class="outline-card">
+                <h2>
+                    if section.href != "" {
+                        <a class="outline-link" href={ section.href }>
+                            { section.title }
+                            <span class="learning-arrow" aria-hidden="true">→</span>
+                        </a>
+                    } else {
+                        { section.title }
+                    }
+                </h2>
+                @outlineTopics(section.topics)
+            </li>
+        }
+    </ol>
+}
+
+templ outlineTopics(topics []string) {
+    <ul class="outline-topics">
+        for _, topic := range topics {
+            <li>{ topic }</li>
+        }
+    </ul>
+}
+
+templ learningTheory(title string, paragraphs []string, practice *learningLink) {
+    <article id="section-theory" aria-labelledby="theory-title">
+        <h1 id="theory-title">{ title }</h1>
+        <div class="theory-copy">
+            for _, paragraph := range paragraphs {
+                <p>{ paragraph }</p>
+            }
+            if practice != nil {
+                <a class="text-link" href={ practice.href } hreflang={ practice.lang }>{ practice.title }</a>
+            }
+        </div>
+    </article>
+}

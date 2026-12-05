@@ -1,0 +1,71 @@
+package web
+
+templ homePage(lang string, copy homeCopy) {
+    <!DOCTYPE html>
+    <html lang={ lang }>
+        <head>
+            <meta charset="utf-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <meta name="description" content={ copy.intro }/>
+            <title>{ copy.heading } | iaccountant</title>
+            <link rel="stylesheet" href="/assets/home.css"/>
+        </head>
+        <body>
+            <a class="skip-link" href="#main">{ copy.skip }</a>
+            @siteHeader(lang, copy.languages)
+            <main id="main">
+                <section class="shell hero" aria-labelledby="hero-title">
+                    <div class="hero-copy">
+                        <h1 id="hero-title">{ copy.heading }</h1>
+                        <p>{ copy.intro }</p>
+                        <div class="hero-actions">
+                            <a class="button button-primary" href={ "/learn?lang=" + lang }>
+                                { copy.start } <span aria-hidden="true">→</span>
+                            </a>
+                        </div>
+                        <p class="guest">{ copy.guest }</p>
+                    </div>
+                    <figure class="hero-media">
+                        <img src="/assets/home-hero.jpg" alt="" fetchpriority="high"/>
+                    </figure>
+                </section>
+            </main>
+            @siteFooter(lang, copy.notice)
+        </body>
+    </html>
+}
+
+templ siteHeader(lang, languagesLabel string) {
+    <header class="site-header">
+        <div class="shell header-layout">
+            <a class="brand" href={ "/?lang=" + lang }>
+                <span class="brand-mark" aria-hidden="true"></span>
+                iaccountant
+            </a>
+            if languagesLabel != "" {
+                <nav class="language-switch" aria-label={ languagesLabel }>
+                    for _, language := range homeLanguages() {
+                        <a
+                            href={ "?lang=" + language.tag }
+                            lang={ language.tag }
+                            hreflang={ language.tag }
+                            aria-label={ language.name }
+                            if lang == language.tag {
+                                aria-current="page"
+                            }
+                        >{ language.label }</a>
+                    }
+                </nav>
+            }
+        </div>
+    </header>
+}
+
+templ siteFooter(lang, notice string) {
+    <footer class="site-footer">
+        <div class="shell footer-layout">
+            <a class="brand" href={ "/?lang=" + lang }>iaccountant</a>
+            <p>{ notice }</p>
+        </div>
+    </footer>
+}
