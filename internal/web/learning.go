@@ -50,17 +50,18 @@ func renderCourseContents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	planned := catalog.PlannedSections(course.Jurisdiction, locale)
-	outlineSections := make([]outlineSection, 0, len(sections)+len(planned))
+	theoryPaths := make(map[string]string, len(sections))
 	for _, section := range sections {
+		theoryPaths[section.ID] = sectionPath(locale, course.Slug, section.Slug)
+	}
+	curriculum := catalog.Curriculum(locale)
+	outlineSections := make([]outlineSection, 0, len(curriculum))
+	for _, section := range curriculum {
 		outlineSections = append(outlineSections, outlineSection{
 			title:  section.Title,
-			href:   sectionPath(locale, course.Slug, section.Slug),
+			href:   theoryPaths[section.TheoryID],
 			topics: section.Topics,
 		})
-	}
-	for _, section := range planned {
-		outlineSections = append(outlineSections, outlineSection{title: section.Title, topics: section.Topics})
 	}
 	labels := learningText(locale)
 	title := labels.contents + " · " + labels.countryName(course.Jurisdiction)

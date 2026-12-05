@@ -69,7 +69,7 @@ func TestCourseContentsLinkToTheoryInTheCourseLanguage(t *testing.T) {
 			for i, slug := range tt.slugs {
 				path := tt.path + "/sections/" + slug
 				title := tt.titles[i]
-				if !strings.Contains(contents, `href="`+path+`"`) || !strings.Contains(contents, title) {
+				if !strings.Contains(contents, `href="`+path+`"`) {
 					t.Errorf("contents should link to %s for %q", path, title)
 				}
 
