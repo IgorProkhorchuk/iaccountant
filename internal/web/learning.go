@@ -1,7 +1,9 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
 
@@ -9,59 +11,100 @@ import (
 )
 
 func renderCountrySelection(w http.ResponseWriter, r *http.Request) {
-	lang := requestPageLanguage(r)
-	labels := learningText(lang)
-	countries := []learningLink{
-		{title: labels.germany, href: "/de/" + lang, flag: "flag-de"},
-		{title: labels.ukraine, href: "/ua/" + lang, flag: "flag-ua"},
+	locale := r.PathValue("locale")
+	if !supportsHomeLanguage(locale) {
+		http.NotFound(w, r)
+		return
 	}
-	w.Header().Add("Vary", "Accept-Language")
-	serveLearningPage(w, r, lang, labels.chooseCountry,
-		learningLink{title: labels.home, href: "/?lang=" + lang},
+	labels := learningText(locale)
+	courses := catalog.Courses()
+	countries := make([]learningLink, 0, len(courses))
+	for _, course := range courses {
+		countries = append(countries, learningLink{
+			title: labels.countryName(course.Jurisdiction),
+			href:  courseEntryPath(locale, course),
+			flag:  "flag-" + course.Jurisdiction,
+		})
+	}
+	serveLearningPage(w, r, locale, labels.chooseCountry,
+		learningLink{title: labels.home, href: homePath(locale)},
+		courseSelectionPath,
 		learningChoices(labels.chooseCountry, labels.countryIntro, countries))
 }
 
 func renderCourseContents(w http.ResponseWriter, r *http.Request) {
-	country, lang := r.PathValue("country"), r.PathValue("lang")
-	labels := learningText(lang)
-	back := learningLink{title: labels.countries, href: "/learn?lang=" + lang}
-
-	if country == "de" && lang == "en" {
-		const title = "Choose a language for the German course"
-		const intro = "This course is available in German and Ukrainian. Choose a language to see its contents."
-		languages := []learningLink{
-			{title: "Deutsch", href: "/de/de", lang: "de"},
-			{title: "Українська", href: "/de/uk", lang: "uk"},
-		}
-		serveLearningPage(w, r, lang, title, back, learningChoices(title, intro, languages))
+	locale := r.PathValue("locale")
+	course, found := catalog.FindCourse(r.PathValue("courseSlug"))
+	if !supportsHomeLanguage(locale) || !found {
+		http.NotFound(w, r)
+		return
+	}
+	if !course.SupportsLanguage(locale) {
+		redirectPage(w, r, courseEntryPath(locale, course), http.StatusFound)
 		return
 	}
 
-	sections := catalog.Sections(country, lang)
+	sections := catalog.Sections(course.Jurisdiction, locale)
 	if len(sections) == 0 {
 		http.NotFound(w, r)
 		return
 	}
 
-	basePath := "/" + country + "/" + lang
-	planned := catalog.PlannedSections(country, lang)
+	planned := catalog.PlannedSections(course.Jurisdiction, locale)
 	outlineSections := make([]outlineSection, 0, len(sections)+len(planned))
 	for _, section := range sections {
 		outlineSections = append(outlineSections, outlineSection{
 			title:  section.Title,
-			href:   basePath + "/sections/" + section.ID,
+			href:   sectionPath(locale, course.Slug, section.Slug),
 			topics: section.Topics,
 		})
 	}
 	for _, section := range planned {
 		outlineSections = append(outlineSections, outlineSection{title: section.Title, topics: section.Topics})
 	}
-	countryName := labels.germany
-	if country == "ua" {
-		countryName = labels.ukraine
+	labels := learningText(locale)
+	title := labels.contents + " · " + labels.countryName(course.Jurisdiction)
+	serveLearningPage(w, r, locale, title,
+		learningLink{title: labels.countries, href: courseSelectionPath(locale)},
+		func(lang string) string { return courseEntryPath(lang, course) },
+		learningContents(title, outlineSections))
+}
+
+func renderCourseLanguages(w http.ResponseWriter, r *http.Request) {
+	locale := r.PathValue("locale")
+	course, found := catalog.FindCourse(r.PathValue("courseSlug"))
+	if !supportsHomeLanguage(locale) || !found {
+		http.NotFound(w, r)
+		return
 	}
-	title := labels.contents + " · " + countryName
-	serveLearningPage(w, r, lang, title, back, learningContents(title, labels.chooseSection, outlineSections))
+
+	labels := learningText(locale)
+	options := make([]learningLink, 0, len(course.Languages))
+	names := make([]string, 0, len(course.Languages))
+	for _, available := range course.Languages {
+		names = append(names, labels.languageNames[available])
+		for _, language := range homeLanguages() {
+			if language.tag == available {
+				options = append(options, learningLink{
+					title: language.name,
+					href:  coursePath(available, course.Slug),
+					lang:  available,
+				})
+				break
+			}
+		}
+	}
+	languageList := names[0]
+	if len(names) > 1 {
+		last := len(names) - 1
+		languageList = strings.Join(names[:last], ", ") + labels.languageAnd + names[last]
+	}
+	title := labels.chooseLanguage + " · " + labels.countryName(course.Jurisdiction)
+	intro := fmt.Sprintf(labels.availableLanguages, languageList)
+	serveLearningPage(w, r, locale, title,
+		learningLink{title: labels.countries, href: courseSelectionPath(locale)},
+		func(lang string) string { return courseLanguagePath(lang, course.Slug) },
+		learningChoices(title, intro, options))
 }
 
 type outlineSection struct {
@@ -70,72 +113,102 @@ type outlineSection struct {
 }
 
 func renderCourseSection(w http.ResponseWriter, r *http.Request) {
-	country, lang := r.PathValue("country"), r.PathValue("lang")
-	sectionID := r.PathValue("section")
-	for _, section := range catalog.Sections(country, lang) {
-		if section.ID != sectionID {
+	locale := r.PathValue("locale")
+	course, found := catalog.FindCourse(r.PathValue("courseSlug"))
+	if !found || !course.SupportsLanguage(locale) {
+		http.NotFound(w, r)
+		return
+	}
+	sectionSlug := r.PathValue("sectionSlug")
+	for _, section := range catalog.Sections(course.Jurisdiction, locale) {
+		if section.Slug != sectionSlug {
 			continue
 		}
-		labels := learningText(lang)
+		labels := learningText(locale)
 		var practice *learningLink
-		if country == "de" && section.ID == "b" {
-			practice = &learningLink{title: labels.practice, href: lessonPath, lang: "uk"}
+		if course.Jurisdiction == "de" && section.ID == "b" {
+			practice = &learningLink{title: labels.practice, href: bankLoanExercisePath, lang: "uk"}
 		}
-		serveLearningPage(w, r, lang, section.Title,
-			learningLink{title: labels.contents, href: "/" + country + "/" + lang},
+		serveLearningPage(w, r, locale, section.Title,
+			learningLink{title: labels.contents, href: coursePath(locale, course.Slug)},
+			func(lang string) string {
+				if !course.SupportsLanguage(lang) {
+					return ""
+				}
+				return sectionPath(lang, course.Slug, section.Slug)
+			},
 			learningTheory(section.Title, section.Theory, practice))
 		return
 	}
 	http.NotFound(w, r)
 }
 
-func serveLearningPage(w http.ResponseWriter, r *http.Request, lang, title string, back learningLink, content templ.Component) {
+func serveLearningPage(w http.ResponseWriter, r *http.Request, lang, title string, back learningLink, pathForLocale func(string) string, content templ.Component) {
 	w.Header().Set("Content-Language", lang)
-	templ.Handler(learningPage(lang, title, back, content)).ServeHTTP(w, r)
+	templ.Handler(learningPage(lang, title, back, pageLanguageMenu(lang, pathForLocale), content)).ServeHTTP(w, r)
 }
 
 type learningLabels struct {
-	chooseCountry, countryIntro, chooseSection string
-	germany, ukraine                           string
-	home, countries, contents, practice        string
+	chooseCountry, countryIntro         string
+	germany, ukraine                    string
+	home, countries, contents, practice string
+	chooseLanguage, availableLanguages  string
+	languageAnd                         string
+	languageNames                       map[string]string
+}
+
+func (l learningLabels) countryName(jurisdiction string) string {
+	if jurisdiction == "ua" {
+		return l.ukraine
+	}
+	return l.germany
 }
 
 func learningText(lang string) learningLabels {
 	switch lang {
 	case "de":
 		return learningLabels{
-			chooseCountry: "Nach den Regeln welches Landes möchtest du lernen?",
-			countryIntro:  "Deine Wahl bestimmt, welche Konten, Belege und Buchführungsregeln der Kurs verwendet.",
-			chooseSection: "Sieh dir die Themen an und öffne die verfügbaren Theorieabschnitte.",
-			germany:       "Deutschland",
-			ukraine:       "Ukraine",
-			home:          "Startseite",
-			countries:     "Zur Länderauswahl",
-			contents:      "Kursübersicht",
-			practice:      "Übung zu Soll und Haben (auf Ukrainisch)",
+			chooseCountry:      "Nach den Regeln welches Landes möchtest du lernen?",
+			countryIntro:       "Deine Wahl bestimmt, welche Konten, Belege und Buchführungsregeln der Kurs verwendet.",
+			germany:            "Deutschland",
+			ukraine:            "Ukraine",
+			home:               "Startseite",
+			countries:          "Zur Länderauswahl",
+			contents:           "Kursübersicht",
+			practice:           "Übung zu Soll und Haben (auf Ukrainisch)",
+			chooseLanguage:     "Kurssprache wählen",
+			availableLanguages: "Dieser Kurs ist auf %s verfügbar.",
+			languageAnd:        " und ",
+			languageNames:      map[string]string{"de": "Deutsch", "uk": "Ukrainisch", "en": "Englisch"},
 		}
 	case "en":
 		return learningLabels{
-			chooseCountry: "Choose which country’s accounting rules to study",
-			countryIntro:  "Your choice determines which accounts, documents and accounting rules the course uses.",
-			chooseSection: "Browse the topics and open the available theory sections.",
-			germany:       "Germany",
-			ukraine:       "Ukraine",
-			home:          "Home",
-			countries:     "Back to country selection",
-			contents:      "Course contents",
+			chooseCountry:      "Choose which country’s accounting rules to study",
+			countryIntro:       "Your choice determines which accounts, documents and accounting rules the course uses.",
+			germany:            "Germany",
+			ukraine:            "Ukraine",
+			home:               "Home",
+			countries:          "Back to country selection",
+			contents:           "Course contents",
+			chooseLanguage:     "Choose a course language",
+			availableLanguages: "This course is available in %s.",
+			languageAnd:        " and ",
+			languageNames:      map[string]string{"de": "German", "uk": "Ukrainian", "en": "English"},
 		}
 	default:
 		return learningLabels{
-			chooseCountry: "За правилами якої країни навчатися?",
-			countryIntro:  "Вибір визначає, які рахунки, документи й облікові правила використовує курс.",
-			chooseSection: "Переглянь теми курсу й відкрий доступну теорію.",
-			germany:       "Німеччина",
-			ukraine:       "Україна",
-			home:          "Головна",
-			countries:     "До вибору країни",
-			contents:      "Зміст курсу",
-			practice:      "Вправа на дебет і кредит",
+			chooseCountry:      "За правилами якої країни навчатися?",
+			countryIntro:       "Вибір визначає, які рахунки, документи й облікові правила використовує курс.",
+			germany:            "Німеччина",
+			ukraine:            "Україна",
+			home:               "Головна",
+			countries:          "До вибору країни",
+			contents:           "Зміст курсу",
+			practice:           "Вправа на дебет і кредит",
+			chooseLanguage:     "Обери мову курсу",
+			availableLanguages: "Цей курс доступний %s.",
+			languageAnd:        " та ",
+			languageNames:      map[string]string{"de": "німецькою", "uk": "українською", "en": "англійською"},
 		}
 	}
 }

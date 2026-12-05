@@ -12,18 +12,17 @@ templ homePage(lang string, copy homeCopy) {
         </head>
         <body>
             <a class="skip-link" href="#main">{ copy.skip }</a>
-            @siteHeader(lang, copy.languages)
+            @siteHeader(lang, pageLanguageMenu(lang, homePath))
             <main id="main">
                 <section class="shell hero" aria-labelledby="hero-title">
                     <div class="hero-copy">
                         <h1 id="hero-title">{ copy.heading }</h1>
                         <p>{ copy.intro }</p>
                         <div class="hero-actions">
-                            <a class="button button-primary" href={ "/learn?lang=" + lang }>
+                            <a class="button button-primary" href={ courseSelectionPath(lang) }>
                                 { copy.start } <span aria-hidden="true">→</span>
                             </a>
                         </div>
-                        <p class="guest">{ copy.guest }</p>
                     </div>
                     <figure class="hero-media">
                         <img src="/assets/home-hero.jpg" alt="" fetchpriority="high"/>
@@ -35,28 +34,29 @@ templ homePage(lang string, copy homeCopy) {
     </html>
 }
 
-templ siteHeader(lang, languagesLabel string) {
+templ siteHeader(lang string, menu languageMenu) {
     <header class="site-header">
         <div class="shell header-layout">
-            <a class="brand" href={ "/?lang=" + lang }>
+            <a class="brand" href={ homePath(lang) }>
                 <span class="brand-mark" aria-hidden="true"></span>
                 iaccountant
             </a>
-            if languagesLabel != "" {
-                <nav class="language-switch" aria-label={ languagesLabel }>
-                    for _, language := range homeLanguages() {
-                        <a
-                            href={ "?lang=" + language.tag }
-                            lang={ language.tag }
-                            hreflang={ language.tag }
-                            aria-label={ language.name }
-                            if lang == language.tag {
-                                aria-current="page"
-                            }
-                        >{ language.label }</a>
-                    }
-                </nav>
-            }
+            <nav class="language-switch" aria-label={ menu.label }>
+                <details>
+                    <summary aria-label={ menu.label + ", " + menu.currentName }>{ menu.currentLabel }</summary>
+                    <ul>
+                        for _, option := range menu.options {
+                            <li>
+                                if option.current {
+                                    <span class="language-option" lang={ option.tag } aria-current="true">{ option.name }</span>
+                                } else {
+                                    <a class="language-option" href={ option.href } lang={ option.tag } hreflang={ option.tag }>{ option.name }</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </details>
+            </nav>
         </div>
     </header>
 }
@@ -64,7 +64,7 @@ templ siteHeader(lang, languagesLabel string) {
 templ siteFooter(lang, notice string) {
     <footer class="site-footer">
         <div class="shell footer-layout">
-            <a class="brand" href={ "/?lang=" + lang }>iaccountant</a>
+            <a class="brand" href={ homePath(lang) }>iaccountant</a>
             <p>{ notice }</p>
         </div>
     </footer>

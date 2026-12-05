@@ -10,11 +10,11 @@ func TestCourseContentsShowsOneListOfSectionsWithoutReleaseLabels(t *testing.T) 
 		path, firstTopic, laterTopic, releaseLabel string
 		sectionCount                               int
 	}{
-		{"/de/uk", "кошти в дорозі", "Оцінка запасів", "Заплановані модулі", 7},
-		{"/de/de", "Geldtransit", "grenzüberschreitender Handel", "Geplante Module", 7},
-		{"/ua/uk", "Облікові регістри", "виправлення помилок", "Заплановані модулі", 6},
-		{"/ua/de", "Unterkonto", "Anschaffungswert", "Geplante Module", 6},
-		{"/ua/en", "Cash in transit", "corporate income tax", "Planned modules", 6},
+		{"/uk/courses/german-accounting", "кошти в дорозі", "Оцінка запасів", "Заплановані модулі", 7},
+		{"/de/courses/german-accounting", "Geldtransit", "grenzüberschreitender Handel", "Geplante Module", 7},
+		{"/uk/courses/ukrainian-accounting", "Облікові регістри", "виправлення помилок", "Заплановані модулі", 6},
+		{"/de/courses/ukrainian-accounting", "Unterkonto", "Anschaffungswert", "Geplante Module", 6},
+		{"/en/courses/ukrainian-accounting", "Cash in transit", "corporate income tax", "Planned modules", 6},
 	}
 
 	for _, tt := range tests {
@@ -27,7 +27,12 @@ func TestCourseContentsShowsOneListOfSectionsWithoutReleaseLabels(t *testing.T) 
 			if strings.Count(body, `<ol class="learning-options section-list">`) != 1 {
 				t.Error("expected one continuous list of course sections")
 			}
-			if strings.Contains(body, "<details") {
+			_, contents, hasMain := strings.Cut(body, "<main")
+			contents, _, hasMainEnd := strings.Cut(contents, "</main>")
+			if !hasMain || !hasMainEnd {
+				t.Fatal("expected the course outline in the main content area")
+			}
+			if strings.Contains(contents, "<details") {
 				t.Error("the topic lists should be visible without expanding a control")
 			}
 			lowerBody := strings.ToLower(body)

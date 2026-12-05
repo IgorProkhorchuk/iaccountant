@@ -25,7 +25,7 @@ body {
 
 main { flex: 1; }
 a { color: inherit; }
-a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+a:focus-visible, .language-switch summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 
 .shell { width: min(100% - 3rem, 76rem); margin-inline: auto; }
 
@@ -73,28 +73,66 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 }
 
 .language-switch {
-    display: flex;
-    gap: .12rem;
+    position: relative;
     margin-inline-start: auto;
-    padding: .2rem;
+}
+
+.language-switch summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-width: 4.1rem;
+    min-height: 44px;
+    padding-inline: .5rem;
     border: 1px solid var(--border);
     border-radius: .6rem;
     background: var(--surface);
+    cursor: pointer;
+    list-style: none;
+    font-weight: 750;
+    font-size: .86rem;
 }
 
-.language-switch a {
-    display: grid;
-    place-items: center;
-    min-width: 2.45rem;
-    min-height: 2.2rem;
-    padding-inline: .3rem;
+.language-switch summary::-webkit-details-marker { display: none; }
+.language-switch summary::after {
+    content: "";
+    width: .44rem;
+    height: .44rem;
+    border-bottom: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    transform: translateY(-.1rem) rotate(45deg);
+}
+.language-switch details[open] summary::after { transform: translateY(.1rem) rotate(225deg); }
+.language-switch ul {
+    position: absolute;
+    inset-inline-end: 0;
+    z-index: 2;
+    width: max-content;
+    min-width: 10rem;
+    max-width: calc(100vw - 2rem);
+    list-style: none;
+    margin: .4rem 0 0;
+    padding: .28rem;
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+    background: var(--surface);
+    box-shadow: 0 .45rem 1.1rem #14342720;
+}
+
+.language-option {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    flex-wrap: wrap;
+    min-height: 44px;
+    padding: .45rem .7rem;
     border-radius: .38rem;
-    font-size: .76rem;
-    font-weight: 750;
-    text-decoration: none;
+    font-size: .9rem;
+    text-underline-offset: .2em;
 }
 .language-switch a:hover { background: var(--section); }
-.language-switch a[aria-current="page"] { color: white; background: var(--green); }
+.language-switch [aria-current="true"] { color: white; background: var(--green); font-weight: 700; }
 
 .hero {
     display: grid;
@@ -133,7 +171,6 @@ html:lang(uk) .hero h1 { font-size: clamp(2.45rem, 4.65vw, 4.7rem); max-width: 1
 .button-primary span { font-size: 1.22rem; }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .28em; }
 .text-link:hover { text-decoration-thickness: .14em; }
-.hero-copy .guest { font-size: .88rem; margin-top: .9rem; }
 
 .hero-media {
     aspect-ratio: 1.19;

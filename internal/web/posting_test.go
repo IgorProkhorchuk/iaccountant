@@ -9,6 +9,7 @@ import (
 )
 
 func TestPostingForm(t *testing.T) {
+	const exerciseURL = "/uk/exercises/german-bank-loan-posting"
 	router := NewRouter()
 	answer := url.Values{
 		"line1-account": {"bank"},
@@ -21,13 +22,13 @@ func TestPostingForm(t *testing.T) {
 
 	post := func(values url.Values) *httptest.ResponseRecorder {
 		t.Helper()
-		request := httptest.NewRequest(http.MethodPost, lessonPath, strings.NewReader(values.Encode()))
+		request := httptest.NewRequest(http.MethodPost, exerciseURL, strings.NewReader(values.Encode()))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		request.Header.Set("X-Exercise-Fragment", "1")
 		response := httptest.NewRecorder()
 		router.ServeHTTP(response, request)
 		if response.Code != http.StatusOK {
-			t.Fatalf("POST %s = %d, want 200", lessonPath, response.Code)
+			t.Fatalf("POST %s = %d, want 200", exerciseURL, response.Code)
 		}
 		return response
 	}
@@ -42,7 +43,7 @@ func TestPostingForm(t *testing.T) {
 	}
 
 	response = httptest.NewRecorder()
-	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, lessonPath, nil))
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, exerciseURL, nil))
 	body = response.Body.String()
 	if response.Code != http.StatusOK || !strings.Contains(body, "<form") ||
 		strings.Contains(body, `id="posting-score"`) || strings.Contains(body, `value="460,00"`) {

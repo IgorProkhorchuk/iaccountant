@@ -9,22 +9,17 @@ import (
 )
 
 func renderHome(w http.ResponseWriter, r *http.Request) {
-	lang := requestPageLanguage(r)
-	w.Header().Add("Vary", "Accept-Language")
-	w.Header().Set("Content-Language", lang)
-	templ.Handler(homePage(lang, homeText(lang))).ServeHTTP(w, r)
-}
-
-func requestPageLanguage(r *http.Request) string {
-	browserLanguages := strings.Join(r.Header.Values("Accept-Language"), ",")
-	return preferredHomeLanguage(r.URL.Query().Get("lang"), browserLanguages)
-}
-
-func preferredHomeLanguage(explicit, browserLanguages string) string {
-	if supportsHomeLanguage(explicit) {
-		return explicit
+	locale := r.PathValue("locale")
+	if !supportsHomeLanguage(locale) {
+		http.NotFound(w, r)
+		return
 	}
+	w.Header().Set("Content-Language", locale)
+	templ.Handler(homePage(locale, homeText(locale))).ServeHTTP(w, r)
+}
 
+func preferredHomeLanguage(r *http.Request) string {
+	browserLanguages := strings.Join(r.Header.Values("Accept-Language"), ",")
 	selected := "uk"
 	var highestWeight float64
 	for preference := range strings.SplitSeq(browserLanguages, ",") {

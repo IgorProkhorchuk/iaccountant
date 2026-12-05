@@ -11,8 +11,6 @@ import (
 	"iaccountant/internal/practice"
 )
 
-const lessonPath = "/de/uk/lessons/de-b1"
-
 type accountOption struct {
 	id    practice.Account
 	label string
@@ -43,9 +41,15 @@ type postingRow struct {
 
 func renderLesson(w http.ResponseWriter, r *http.Request, form postingForm) {
 	w.Header().Set("Cache-Control", "no-store")
-	component := lessonDEB1(form)
-	if r.Header.Get("X-Exercise-Fragment") == "1" {
-		component = postingFormView(form)
+	component := postingFormView(form)
+	if r.Header.Get("X-Exercise-Fragment") != "1" {
+		menu := pageLanguageMenu("uk", func(lang string) string {
+			if lang == "uk" {
+				return bankLoanExercisePath
+			}
+			return ""
+		})
+		component = lessonDEB1(form, menu)
 	}
 	templ.Handler(component).ServeHTTP(w, r)
 }

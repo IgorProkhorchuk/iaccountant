@@ -8,15 +8,13 @@ import (
 	"testing"
 )
 
-func TestHomeRouteSelectsPageLanguage(t *testing.T) {
+func TestHomeRouteUsesLanguageNamedInTheURL(t *testing.T) {
 	tests := []struct {
 		name, path, acceptLanguage, lang, heading string
 	}{
-		{"browser preference", "/", "fr-FR, en;q=0.5, de-DE;q=0.9", "de", "Buchhaltung praktisch lernen"},
-		{"browser excludes language", "/", "de;q=0, en;q=0.7", "en", "Learn accounting by doing"},
-		{"manual choice overrides browser", "/?lang=uk", "de", "uk", "Бухгалтерський облік на практиці"},
-		{"explicit English", "/?lang=en", "", "en", "Learn accounting by doing"},
-		{"Ukrainian fallback", "/", "pl-PL, fr;q=0.5", "uk", "Бухгалтерський облік на практиці"},
+		{"German path", "/de", "fr-FR, en;q=0.5", "de", "Buchhaltung praktisch lernen"},
+		{"Ukrainian path overrides browser", "/uk", "de", "uk", "Бухгалтерський облік на практиці"},
+		{"English path overrides query and browser", "/en?lang=uk", "de", "en", "Learn accounting by doing"},
 	}
 
 	for _, tt := range tests {
@@ -65,14 +63,15 @@ func TestHomeTemplateStartsWithCountrySelection(t *testing.T) {
 
 			page := body.String()
 			for _, target := range []string{
-				`href="/learn?lang=` + language.tag + `"`, `href="?lang=uk"`, `href="?lang=de"`, `href="?lang=en"`,
+				`href="/` + language.tag + `/courses"`, `href="/uk"`, `href="/de"`, `href="/en"`,
 			} {
 				if !strings.Contains(page, target) {
 					t.Errorf("missing navigation target %s", target)
 				}
 			}
 			for _, shortcut := range []string{
-				`href="` + lessonPath + `"`, `href="#courses"`, `id="courses"`, `id="germany-title"`, `id="ukraine-title"`,
+				`href="/uk/exercises/german-bank-loan-posting"`, `href="/de/uk/lessons/de-b1"`,
+				`href="#courses"`, `id="courses"`, `id="germany-title"`, `id="ukraine-title"`,
 			} {
 				if strings.Contains(page, shortcut) {
 					t.Errorf("unexpected shortcut on homepage: %s", shortcut)

@@ -6,19 +6,21 @@ import (
     "iaccountant/internal/practice"
 )
 
-templ lessonDEB1(form postingForm) {
+templ lessonDEB1(form postingForm, menu languageMenu) {
     <!DOCTYPE html>
     <html lang="uk">
         <head>
             <meta charset="utf-8"/>
             <meta name="viewport" content="width=device-width, initial-scale=1"/>
             <title>Дебет і кредит | iaccountant</title>
+            <link rel="stylesheet" href="/assets/home.css"/>
             <script src="/assets/de-b1.js" defer></script>
         </head>
         <body>
-            <main>
+            <a class="skip-link" href="#main">{ homeText("uk").skip }</a>
+            @siteHeader("uk", menu)
+            <main id="main" class="shell learning">
                 <h1>Дебет і кредит</h1>
-                <p>Німецький напрям · DE-B1</p>
                 <h2>Проведення банківської позики</h2>
                 <p>Підприємство отримало банківську позику на 460 EUR. Кошти надійшли на банківський рахунок.</p>
                 <p>Введена відповідь скидається після перезавантаження сторінки.</p>

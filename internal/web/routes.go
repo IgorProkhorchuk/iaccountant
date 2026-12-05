@@ -14,18 +14,22 @@ var homeAssets embed.FS
 
 func NewRouter() *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", renderHome)
-	mux.HandleFunc("GET /learn", renderCountrySelection)
-	mux.HandleFunc("GET /{country}/{lang}", renderCourseContents)
-	mux.HandleFunc("GET /{country}/{lang}/sections/{section}", renderCourseSection)
+	mux.HandleFunc("GET /{$}", redirectEntry(homePath))
+	mux.HandleFunc("GET /{locale}", renderHome)
+	mux.HandleFunc("GET /{locale}/courses", renderCountrySelection)
+	mux.HandleFunc("GET /{locale}/courses/{courseSlug}", renderCourseContents)
+	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/languages", renderCourseLanguages)
+	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/sections/{sectionSlug}", renderCourseSection)
+	registerLegacyRedirects(mux)
+
 	assets := http.FileServerFS(homeAssets)
 	mux.Handle("GET /assets/home.css", assets)
 	mux.Handle("GET /assets/home-hero.jpg", assets)
 
-	mux.HandleFunc("GET "+lessonPath, func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET "+bankLoanExercisePath, func(w http.ResponseWriter, r *http.Request) {
 		renderLesson(w, r, postingForm{})
 	})
-	mux.HandleFunc("POST "+lessonPath, gradePosting)
+	mux.HandleFunc("POST "+bankLoanExercisePath, gradePosting)
 	mux.HandleFunc("GET /assets/de-b1.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		_, _ = io.WriteString(w, lessonScript)

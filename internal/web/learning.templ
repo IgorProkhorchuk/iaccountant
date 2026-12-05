@@ -4,7 +4,7 @@ type learningLink struct {
     title, href, lang, flag string
 }
 
-templ learningPage(lang, title string, back learningLink, content templ.Component) {
+templ learningPage(lang, title string, back learningLink, menu languageMenu, content templ.Component) {
     <!DOCTYPE html>
     <html lang={ lang }>
         <head>
@@ -15,7 +15,7 @@ templ learningPage(lang, title string, back learningLink, content templ.Componen
         </head>
         <body>
             <a class="skip-link" href="#main">{ homeText(lang).skip }</a>
-            @siteHeader(lang, "")
+            @siteHeader(lang, menu)
             <main id="main" class="shell learning">
                 <a class="text-link learning-back" href={ back.href }>
                     <span aria-hidden="true">←</span> { back.title }
@@ -52,9 +52,8 @@ templ learningChoices(title, intro string, links []learningLink) {
     </ul>
 }
 
-templ learningContents(title, intro string, sections []outlineSection) {
+templ learningContents(title string, sections []outlineSection) {
     <h1>{ title }</h1>
-    <p class="learning-intro">{ intro }</p>
     <ol class="learning-options section-list">
         for _, section := range sections {
             <li class="outline-card">
