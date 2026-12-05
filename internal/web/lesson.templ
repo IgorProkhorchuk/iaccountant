@@ -1,19 +1,116 @@
 package web
 
-templ lessonDEB1() {
+import (
+    "strconv"
+
+    "iaccountant/internal/practice"
+)
+
+templ lessonDEB1(form postingForm) {
     <!DOCTYPE html>
     <html lang="uk">
         <head>
             <meta charset="utf-8"/>
             <meta name="viewport" content="width=device-width, initial-scale=1"/>
             <title>Дебет і кредит | iaccountant</title>
+            <script src="/assets/de-b1.js" defer></script>
         </head>
         <body>
             <main>
                 <h1>Дебет і кредит</h1>
                 <p>Німецький напрям · DE-B1</p>
-                <p>Підприємство отримало банківську позику на 460 EUR.</p>
+                <h2>Проведення банківської позики</h2>
+                <p>Підприємство отримало банківську позику на 460 EUR. Кошти надійшли на банківський рахунок.</p>
+                <p>Введена відповідь скидається після перезавантаження сторінки.</p>
+                <details>
+                    <summary>Підказка</summary>
+                    <p>Визнач, де збільшилися кошти та яке зобов’язання виникло. Один рядок відображає зміну активу, другий — зміну зобов’язання.</p>
+                </details>
+                <div id="posting-exercise">
+                    @postingFormView(form)
+                </div>
             </main>
         </body>
     </html>
+}
+
+templ postingFormView(form postingForm) {
+    <form method="post" autocomplete="off">
+        @postingFields("line1", "Рядок 1", form.Rows[0])
+        @postingFields("line2", "Рядок 2", form.Rows[1])
+        <button type="submit">Перевірити проведення</button>
+        if form.Error != "" {
+            <p id="posting-feedback" tabindex="-1">{ form.Error }</p>
+        }
+        <p data-request-error hidden tabindex="-1">Не вдалося перевірити відповідь. Спробуй ще раз.</p>
+    </form>
+    if form.Result != nil {
+        <section id="posting-feedback" tabindex="-1" aria-labelledby="posting-score">
+            <h2 id="posting-score">Результат { strconv.Itoa(form.Result.Score) }/2</h2>
+            if !form.Result.Balanced {
+                <p>Запис не збалансовано. Потрібні дебет і кредит з однаковою сумою.</p>
+            }
+            <ol>
+                for i, feedback := range form.Result.Lines {
+                    <li>{ lineExplanation(feedback, form.Rows[i].Account) }</li>
+                }
+            </ol>
+            <details>
+                <summary>Розв’язок</summary>
+                <ul>
+                    <li>Дебет банку на 460 EUR. Кошти на рахунку збільшилися.</li>
+                    <li>Кредит банківської позики на 460 EUR. Борг перед банком збільшився.</li>
+                </ul>
+            </details>
+        </section>
+    }
+}
+
+templ postingFields(prefix string, legend string, row postingRow) {
+    <fieldset>
+        <legend>{ legend }</legend>
+        <div>
+            <label for={ prefix + "-account" }>Рахунок</label>
+            <select id={ prefix + "-account" } name={ prefix + "-account" }
+                if row.AccountError {
+                    aria-invalid="true" aria-describedby={ prefix + "-account-error" }
+                }
+            >
+                <option value="">Обери рахунок</option>
+                for _, option := range bankLoanAccounts {
+                    <option value={ string(option.id) } selected?={ row.Account == option.id }>{ option.label }</option>
+                }
+            </select>
+            if row.AccountError {
+                <p id={ prefix + "-account-error" }>Обери рахунок зі списку.</p>
+            }
+        </div>
+        <div>
+            <label for={ prefix + "-side" }>Сторона</label>
+            <select id={ prefix + "-side" } name={ prefix + "-side" }
+                if row.SideError {
+                    aria-invalid="true" aria-describedby={ prefix + "-side-error" }
+                }
+            >
+                <option value="">Обери сторону</option>
+                <option value="debit" selected?={ row.Side == practice.Debit }>Дебет</option>
+                <option value="credit" selected?={ row.Side == practice.Credit }>Кредит</option>
+            </select>
+            if row.SideError {
+                <p id={ prefix + "-side-error" }>Обери дебет або кредит.</p>
+            }
+        </div>
+        <div>
+            <label for={ prefix + "-amount" }>Сума в EUR</label>
+            <input id={ prefix + "-amount" } name={ prefix + "-amount" }
+                type="text" inputmode="decimal" autocomplete="off" value={ row.Amount }
+                if row.AmountError {
+                    aria-invalid="true" aria-describedby={ prefix + "-amount-error" }
+                }
+            />
+            if row.AmountError {
+                <p id={ prefix + "-amount-error" }>Введи додатну суму з не більш ніж двома цифрами після коми або крапки.</p>
+            }
+        </div>
+    </fieldset>
 }
