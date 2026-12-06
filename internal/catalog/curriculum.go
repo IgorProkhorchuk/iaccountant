@@ -1,23 +1,38 @@
 package catalog
 
 type CurriculumSection struct {
-	Title    string
-	Topics   []string
-	TheoryID string
+	ID            string
+	Title         string
+	Goal          string
+	Level         int
+	Topics        []string
+	Prerequisites []string
+	TheoryID      string
 }
 
-func Curriculum(locale string) []CurriculumSection {
+func Curriculum(country, locale string) []CurriculumSection {
 	modules := curriculumModules()
 	sections := make([]CurriculumSection, 0, len(modules))
 	for _, module := range modules {
-		topics := make([]string, 0, len(module.topics))
+		topics := make([]string, 0, len(module.topics)+1)
 		for _, topic := range module.topics {
 			topics = append(topics, topic.in(locale))
 		}
+		localTopic, theoryID := module.deTopic, module.deTheory
+		if country == "ua" {
+			localTopic, theoryID = module.uaTopic, module.uaTheory
+		}
+		if localTopic != (curriculumText{}) {
+			topics = append(topics, localTopic.in(locale))
+		}
 		sections = append(sections, CurriculumSection{
-			Title:    module.title.in(locale),
-			Topics:   topics,
-			TheoryID: module.theoryID,
+			ID:            module.id,
+			Title:         module.title.in(locale),
+			Goal:          module.goal.in(locale),
+			Level:         module.level,
+			Topics:        topics,
+			Prerequisites: module.prerequisites,
+			TheoryID:      theoryID,
 		})
 	}
 	return sections
@@ -39,668 +54,283 @@ func (t curriculumText) in(locale string) string {
 }
 
 type curriculumModule struct {
-	title    curriculumText
-	theoryID string
-	topics   []curriculumText
+	id                 string
+	level              int
+	title, goal        curriculumText
+	topics             []curriculumText
+	prerequisites      []string
+	deTopic, uaTopic   curriculumText
+	deTheory, uaTheory string
 }
 
 func curriculumModules() []curriculumModule {
 	return []curriculumModule{
-		{title: curriculumText{
-			uk: "Для чого бізнесу облік і як його організувати",
-			de: "Wozu Betriebe Buchführung brauchen und wie sie beginnen",
-			en: "Why businesses keep accounts and how to get started",
-		}, topics: []curriculumText{
-			{
-				uk: "Які рішення приймають за обліковими даними",
-				de: "Welche Entscheidungen Buchführungsdaten unterstützen",
-				en: "Decisions supported by accounting records",
-			},
-			{
-				uk: "Коли виникає і припиняється обов’язок вести книги",
-				de: "Wann die Pflicht zur Buchführung beginnt und endet",
-				en: "When the duty to keep books begins and ends",
-			},
-			{
-				uk: "Торгові та податкові підстави, винятки й обов’язкові записи",
-				de: "Handels- und steuerrechtliche Grundlagen, Ausnahmen und Pflichtaufzeichnungen",
-				en: "Commercial and tax grounds, exceptions and required records",
-			},
-			{
-				uk: "Результат за надходженнями й виплатами та результат за балансовим обліком",
-				de: "Ergebnis nach Ein- und Auszahlungen oder nach Bilanzierung",
-				en: "Profit measured by cash receipts and payments or by balance-sheet accounting",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Від господарської події до балансу",
-			de: "Vom Geschäftsvorfall zum Bilanzbild",
-			en: "From a business event to the balance sheet",
-		}, theoryID: "a", topics: []curriculumText{
-			{
-				uk: "Як первинний документ підтверджує господарську подію",
-				de: "Wie ein Beleg einen Geschäftsvorfall nachweist",
-				en: "How a source document supports a business event",
-			},
-			{
-				uk: "Що показують активи, власний капітал і зобов’язання",
-				de: "Was Vermögen, Eigenkapital und Schulden zeigen",
-				en: "What assets, equity and liabilities show",
-			},
-			{
-				uk: "Як інвентаризаційний опис перетворюється на показники балансу",
-				de: "Wie aus dem Bestandsverzeichnis Bilanzposten werden",
-				en: "How the inventory record becomes balance-sheet figures",
-			},
-			{
-				uk: "Фактичний підрахунок і перевірка залишків за записами",
-				de: "Körperliche Bestandsaufnahme und Abgleich anhand von Aufzeichnungen",
-				en: "Physical stocktaking and checking balances against records",
-			},
-			{
-				uk: "Інвентаризація на дату, зі зміщенням дати, постійно та за вибіркою",
-				de: "Stichtagsbezogene, zeitversetzte, permanente und stichprobenbasierte Inventur",
-				en: "Stocktaking on a given date, at an adjusted date, continuously or by sampling",
-			},
-			{
-				uk: "Як читати статті балансу та знаходити їхні рахунки",
-				de: "Bilanzpositionen lesen und den zugehörigen Konten zuordnen",
-				en: "Reading balance-sheet items and tracing them to their accounts",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Як операції змінюють залишки",
-			de: "Wie Geschäftsvorfälle Bestände verändern",
-			en: "How transactions change account balances",
-		}, topics: []curriculumText{
-			{
-				uk: "Перерозподіл між активами та зміни джерел фінансування",
-				de: "Umschichtungen im Vermögen und Veränderungen der Finanzierung",
-				en: "Transfers within assets and changes in financing",
-			},
-			{
-				uk: "Одночасне збільшення і зменшення обох сторін балансу",
-				de: "Wann beide Bilanzseiten wachsen oder schrumpfen",
-				en: "When both sides of the balance sheet increase or decrease",
-			},
-			{
-				uk: "Як із балансу відкрити активні та пасивні рахунки",
-				de: "Aktiv- und Passivkonten aus der Bilanz eröffnen",
-				en: "Opening asset and liability accounts from the balance sheet",
-			},
-			{
-				uk: "Початковий залишок, обороти й сальдо на Т-рахунку",
-				de: "Anfangsbestand, Bewegungen und Saldo im T-Konto",
-				en: "Opening balance, activity and closing balance in a T-account",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Дебет, кредит і проведення",
-			de: "Vom Soll und Haben zum Buchungssatz",
-			en: "From debits and credits to journal entries",
-		}, theoryID: "b", topics: []curriculumText{
-			{
-				uk: "Дебет і кредит для збільшення та зменшення залишків",
-				de: "Soll und Haben bei Zu- und Abgängen",
-				en: "Debits and credits for increases and decreases in balances",
-			},
-			{
-				uk: "Прості й складні проведення та рівність сторін",
-				de: "Einfache und zusammengesetzte Buchungen mit gleichen Summen",
-				en: "Simple and compound entries with equal totals",
-			},
-			{
-				uk: "Розрахунки з покупцями й постачальниками за відкритими сумами",
-				de: "Offene Posten von Kunden und Lieferanten verfolgen",
-				en: "Tracking open items for customers and suppliers",
-			},
-			{
-				uk: "Рух між касою та банком і кошти в дорозі",
-				de: "Transfers zwischen Kasse und Bank und die Rolle des Geldtransits",
-				en: "Transfers between cash and bank and the use of cash in transit",
-			},
-			{
-				uk: "Як зіставити касові документи та банківські виписки",
-				de: "Kassenbelege und Bankauszüge aufeinander abstimmen",
-				en: "Matching cash records and bank statements",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Регістри, план рахунків і контроль",
-			de: "Bücher, Kontenplan und Nachvollziehbarkeit",
-			en: "Books, the chart of accounts and accounting controls",
-		}, topics: []curriculumText{
-			{
-				uk: "Хронологічний журнал, головна книга й допоміжні регістри",
-				de: "Chronologisches Journal, Hauptbuch und Nebenbücher",
-				en: "The chronological journal, general ledger and subsidiary ledgers",
-			},
-			{
-				uk: "Типова структура рахунків і робочий план підприємства",
-				de: "Kontenrahmen und betrieblicher Kontenplan",
-				en: "The standard accounts framework and the business chart of accounts",
-			},
-			{
-				uk: "Рахунки обліку засобів, результату, товарів, податків і контрагентів",
-				de: "Konten für Bestände, Ergebnis, Waren, Steuern und Geschäftspartner",
-				en: "Accounts for balances, income and expenses, goods, taxes and counterparties",
-			},
-			{
-				uk: "Як простежити операцію від запису до документа й назад",
-				de: "Buchungen zum Beleg und den Beleg zur Buchung zurückverfolgen",
-				en: "Tracing an entry back to its document and vice versa",
-			},
-			{
-				uk: "Якість записів, виправлення й наслідки порушень",
-				de: "Qualität der Aufzeichnungen, Korrekturen und Folgen von Verstößen",
-				en: "Quality of records, corrections and consequences of breaches",
-			},
-			{
-				uk: "Зберігання паперових та електронних доказів і доступ до них",
-				de: "Aufbewahrung und Zugriff bei Papier- und Digitalbelegen",
-				en: "Retention and access for paper and electronic records",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Від оборотів до фінансового результату",
-			de: "Vom Kontenumsatz zum Periodenergebnis",
-			en: "From account movements to the period result",
-		}, theoryID: "c", topics: []curriculumText{
-			{
-				uk: "Як провести дохід або витрату та відрізнити їх від руху грошей",
-				de: "Erträge und Aufwendungen verbuchen und von Zahlungen unterscheiden",
-				en: "Recording income and expenses and distinguishing them from cash flows",
-			},
-			{
-				uk: "Поточна витрата чи придбання активу",
-				de: "Laufender Aufwand oder Zugang eines Vermögenswerts",
-				en: "Current expense or acquisition of an asset",
-			},
-			{
-				uk: "Закриття рахунків доходів і витрат та перенесення результату",
-				de: "Ertrags- und Aufwandskonten abschließen und das Ergebnis übertragen",
-				en: "Closing income and expense accounts and transferring the result",
-			},
-			{
-				uk: "Робоча відомість оборотів і залишків для звірки рахунків",
-				de: "Eine Summen- und Saldenübersicht zur Abstimmung der Konten nutzen",
-				en: "Using a trial balance to reconcile the accounts",
-			},
-			{
-				uk: "Цикл від початкових залишків через проведення до кінцевого балансу",
-				de: "Vom Anfangsbestand über die Buchungen zur Schlussbilanz",
-				en: "The cycle from opening balances through entries to the closing balance sheet",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Купівля, продаж і валовий результат",
-			de: "Waren einkaufen, verkaufen und den Rohertrag bestimmen",
-			en: "Buying and selling goods and measuring gross profit",
-		}, topics: []curriculumText{
-			{
-				uk: "Облік надходження, вибуття та залишку товарів",
-				de: "Wareneingänge, Abgänge und Bestände erfassen",
-				en: "Recording goods received, goods sold and inventory on hand",
-			},
-			{
-				uk: "Транспортні й інші супутні витрати при купівлі та збуті",
-				de: "Fracht und andere Nebenkosten von Beschaffung und Vertrieb",
-				en: "Freight and other incidental costs in purchasing and distribution",
-			},
-			{
-				uk: "Як закрити товарні рахунки та визначити собівартість реалізації",
-				de: "Warenkonten abschließen und den Wareneinsatz ermitteln",
-				en: "Closing merchandise accounts and determining the cost of goods sold",
-			},
-			{
-				uk: "Зв’язок чистого доходу від продажу, собівартості й валового прибутку",
-				de: "Zusammenhang zwischen Nettoerlös, Wareneinsatz und Rohertrag",
-				en: "How net sales, cost of goods sold and gross profit fit together",
-			},
-		}},
-		{title: curriculumText{
-			uk: "ПДВ у внутрішніх операціях",
-			de: "Umsatzsteuer bei Inlandsgeschäften",
-			en: "VAT on domestic transactions",
-		}, topics: []curriculumText{
-			{
-				uk: "Оподатковувані операції, звільнення та місце постачання",
-				de: "Steuerpflichtige und befreite Umsätze sowie der Leistungsort",
-				en: "Taxable and exempt transactions and the place of supply",
-			},
-			{
-				uk: "Що утворює базу, як застосовують ставку та коли виникає податок",
-				de: "Bemessungsgrundlage, Steuersatz und Entstehungszeitpunkt einordnen",
-				en: "Identifying the tax base, applying the rate and determining when tax arises",
-			},
-			{
-				uk: "Режими для малих підприємств і розрахунок за операцією або оплатою",
-				de: "Regelungen für kleine Unternehmen und Besteuerung nach Leistung oder Zahlung",
-				en: "Small-business regimes and accounting by supply date or payment",
-			},
-			{
-				uk: "Облік ПДВ із продажів, вхідного ПДВ та суми до сплати",
-				de: "Umsatzsteuer aus Verkäufen, Vorsteuer und Zahllast buchen",
-				en: "Recording output VAT, input VAT and the amount payable",
-			},
-			{
-				uk: "Звітність з ПДВ, строки подання, їх продовження та звірка з обліком",
-				de: "Umsatzsteuermeldungen, Fristen, Fristverlängerungen und Abstimmung mit der Buchführung",
-				en: "VAT reporting, filing deadlines, extensions and reconciliation to the books",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Рахунки, знижки та аванси",
-			de: "Rechnungen, Preisnachlässe und Anzahlungen",
-			en: "Invoices, price adjustments and advances",
-		}, topics: []curriculumText{
-			{
-				uk: "Звичайні й спрощені рахунки, транспортні квитки та електронний формат",
-				de: "Reguläre und vereinfachte Rechnungen, Fahrausweise und das elektronische Format",
-				en: "Standard and simplified invoices, transport tickets and electronic formats",
-			},
-			{
-				uk: "Перевірка рахунків, зберігання та виправлення помилок у ПДВ",
-				de: "Rechnungen prüfen, aufbewahren und Umsatzsteuerfehler korrigieren",
-				en: "Checking and retaining invoices and correcting VAT errors",
-			},
-			{
-				uk: "Коли вхідний ПДВ враховують і як коригують відрахування",
-				de: "Wann Vorsteuer abziehbar ist und wie der Abzug berichtigt wird",
-				en: "When input VAT can be deducted and how deductions are adjusted",
-			},
-			{
-				uk: "Знижки, повернення й зміни ціни в обліку та ПДВ",
-				de: "Rabatte, Rückgaben und Preisänderungen in Buchung und Steuer",
-				en: "Accounting and VAT for discounts, returns and changes in price",
-			},
-			{
-				uk: "Отримані й видані аванси за товари та майно, їх проведення й ПДВ",
-				de: "Erhaltene und geleistete Anzahlungen für Waren und Anlagegüter, ihre Buchung und Umsatzsteuer",
-				en: "Advances received and paid for goods and assets, including entries and VAT",
-			},
-		}},
-		{title: curriculumText{
-			uk: "ПДВ у транскордонній торгівлі",
-			de: "Umsatzsteuer im grenzüberschreitenden Handel",
-			en: "VAT in cross-border trade",
-		}, topics: []curriculumText{
-			{
-				uk: "Територія оподаткування товарів і послуг",
-				de: "Umsatzsteuerliche Gebiete für Waren und Dienstleistungen",
-				en: "VAT territories for goods and services",
-			},
-			{
-				uk: "Постачання, придбання й звітність між країнами ЄС",
-				de: "Lieferungen, Erwerbe und Meldungen innerhalb der EU",
-				en: "Supplies, acquisitions and reporting within the EU",
-			},
-			{
-				uk: "Докази постачання й перевірка податкових ідентифікаторів",
-				de: "Liefernachweise und Prüfung von Steueridentifikationsnummern",
-				en: "Evidence of supply and checks on tax identifiers",
-			},
-			{
-				uk: "Імпорт, експорт і відображення податку за митними документами",
-				de: "Einfuhr, Ausfuhr und Steuerbuchungen anhand von Zollbelegen",
-				en: "Imports, exports and VAT recorded using customs documents",
-			},
-			{
-				uk: "Перенесення обов’язку сплати податку на отримувача",
-				de: "Übergang der Steuerschuld auf den Leistungsempfänger",
-				en: "Applying the reverse charge to the recipient of a supply",
-			},
-			{
-				uk: "Онлайн-продажі, послуги за кордон і звірка декларацій",
-				de: "Online-Verkäufe, grenzüberschreitende Leistungen und Abgleich der Meldungen",
-				en: "Online sales, cross-border services and reconciling returns",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Операції власників і особисте використання",
-			de: "Geschäftsvorfälle mit Inhabern und private Nutzung",
-			en: "Owner transactions and private use",
-		}, topics: []curriculumText{
-			{
-				uk: "Як внески та вилучення змінюють капітал",
-				de: "Wie Einlagen und Entnahmen das Eigenkapital verändern",
-				en: "How contributions and drawings change equity",
-			},
-			{
-				uk: "Вилучення товарів, послуг і майна з господарського використання",
-				de: "Waren, Leistungen und Vermögensgegenstände für private Zwecke entnehmen",
-				en: "Withdrawing goods, services and assets for private use",
-			},
-			{
-				uk: "Навчальна оцінка безоплатної передачі й податкові наслідки",
-				de: "Unentgeltliche Abgaben bewerten und Steuerfolgen einordnen",
-				en: "Valuing supplies made free of charge and identifying tax implications",
-			},
-			{
-				uk: "Особисте користування автомобілем і поїздки між домом та роботою",
-				de: "Private Fahrzeugnutzung und Fahrten zwischen Wohnung und Arbeitsort",
-				en: "Private vehicle use and travel between home and work",
-			},
-			{
-				uk: "Як внески та вилучення враховують при порівнянні капіталу",
-				de: "Einlagen und Entnahmen beim Kapitalvergleich berücksichtigen",
-				en: "Accounting for contributions and drawings when comparing equity",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Витрати з особливим порядком обліку",
-			de: "Aufwendungen mit besonderer Behandlung",
-			en: "Expenses with special accounting treatment",
-		}, topics: []curriculumText{
-			{
-				uk: "Подарунки партнерам і працівникам та підтвердження витрат",
-				de: "Geschenke an Geschäftspartner und Beschäftigte und ihre Nachweise",
-				en: "Gifts to business partners and employees and their supporting records",
-			},
-			{
-				uk: "Пожертви, представницькі заходи та корпоративні події",
-				de: "Spenden, Bewirtung und betriebliche Veranstaltungen",
-				en: "Donations, business entertainment and company events",
-			},
-			{
-				uk: "Відрядження, проїзд, проживання та добові",
-				de: "Dienstreisen, Fahrtkosten, Übernachtungen und Pauschalen",
-				en: "Business trips, travel fares, accommodation and subsistence allowances",
-			},
-			{
-				uk: "Витрати підприємства, особисті видатки, приватні податки та штрафи",
-				de: "Betriebliche Kosten, private Ausgaben, persönliche Steuern und Bußgelder",
-				en: "Business costs, personal expenses, personal taxes and fines",
-			},
-			{
-				uk: "Як відокремити бухгалтерське визнання від податкового відрахування",
-				de: "Buchhalterische Erfassung vom steuerlichen Abzug unterscheiden",
-				en: "Distinguishing accounting recognition from tax deductibility",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Зарплата й витрати роботодавця",
-			de: "Entgeltabrechnung und Arbeitgeberkosten",
-			en: "Payroll and employer costs",
-		}, topics: []curriculumText{
-			{
-				uk: "Від нарахованої зарплати до чистої виплати",
-				de: "Vom Bruttoentgelt zum Auszahlungsbetrag",
-				en: "From gross pay to take-home pay",
-			},
-			{
-				uk: "Утримані податки, внески працівника та зобов’язання за ними",
-				de: "Steuerabzüge, Arbeitnehmerbeiträge und die zugehörigen Verbindlichkeiten",
-				en: "Tax withholding, employee contributions and the resulting liabilities",
-			},
-			{
-				uk: "Внески роботодавця, страхові й цільові збори",
-				de: "Arbeitgeberbeiträge, Versicherungsbeiträge und Umlagen",
-				en: "Employer contributions, insurance charges and levies",
-			},
-			{
-				uk: "Натуральні виплати, пільги й компенсація витрат працівників",
-				de: "Sachbezüge, Zusatzleistungen und Auslagenerstattungen",
-				en: "Benefits in kind, other benefits and expense reimbursements",
-			},
-			{
-				uk: "Аванси зарплати, позики працівникам і проміжні виплати",
-				de: "Gehaltsvorschüsse, Arbeitgeberdarlehen und Abschlagszahlungen",
-				en: "Pay advances, employee loans and interim payments",
-			},
-			{
-				uk: "Проведення зарплати, виплати та переказ утриманих сум",
-				de: "Entgelt buchen, auszahlen und einbehaltene Beträge abführen",
-				en: "Posting payroll, paying staff and remitting withheld amounts",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Податки в обліку підприємства",
-			de: "Betriebliche Steuern in der Buchführung einordnen",
-			en: "Classifying business taxes in the accounts",
-		}, topics: []curriculumText{
-			{
-				uk: "Податки з обороту, доходу, прибутку та діяльності підприємства",
-				de: "Steuern auf Umsätze, Einkommen, Gewinn und betriebliche Tätigkeit",
-				en: "Taxes on turnover, income, profits and business activity",
-			},
-			{
-				uk: "Податки на майно, транспорт та операції з нерухомістю",
-				de: "Steuern auf Grundbesitz, Fahrzeuge und Grundstücksgeschäfte",
-				en: "Taxes on property, vehicles and real estate transactions",
-			},
-			{
-				uk: "Податки, які підприємство сплачує або утримує для інших осіб",
-				de: "Steuern, die das Unternehmen selbst zahlt oder für andere einbehält",
-				en: "Taxes the business pays itself or withholds on behalf of others",
-			},
-			{
-				uk: "Нарахування, авансові платежі, розрахунки й додаткові нарахування",
-				de: "Festsetzung, Vorauszahlungen, Abrechnungen und steuerliche Nebenbeträge",
-				en: "Assessments, advance payments, settlements and related tax charges",
-			},
-			{
-				uk: "Компетентний орган і звірка розрахунків за податками",
-				de: "Zuständige Stelle und Abstimmung der Steuerkonten",
-				en: "The responsible authority and reconciling tax accounts",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Облік у виробничому циклі",
-			de: "Buchungen entlang des Produktionsprozesses",
-			en: "Accounting through the production cycle",
-		}, topics: []curriculumText{
-			{
-				uk: "Придбання матеріалів, комплектувальних, товарів і готових виробів",
-				de: "Materialien, Bauteile, Handelswaren und Fertigerzeugnisse beschaffen",
-				en: "Purchasing materials, components, merchandise and finished goods",
-			},
-			{
-				uk: "Від відпуску матеріалів до виробничої собівартості",
-				de: "Vom Materialverbrauch zu den Herstellungskosten",
-				en: "From material consumption to production cost",
-			},
-			{
-				uk: "Незавершене виробництво, готова продукція й завершені послуги",
-				de: "Unfertige und fertige Erzeugnisse sowie erbrachte Leistungen",
-				en: "Work in progress, finished output and completed services",
-			},
-			{
-				uk: "Як зміни залишків виробництва потрапляють у результат періоду",
-				de: "Wie Bestandsänderungen aus der Produktion das Periodenergebnis beeinflussen",
-				en: "How changes in production inventory affect the period result",
-			},
-		}},
-		{title: curriculumText{
-			uk: "До якого періоду належить операція",
-			de: "Geschäftsvorfälle der richtigen Periode zuordnen",
-			en: "Assigning transactions to the correct period",
-		}, topics: []curriculumText{
-			{
-				uk: "Розмежування діяльності підприємства та віднесення до потрібного періоду",
-				de: "Betriebliche Sachverhalte abgrenzen und der richtigen Periode zuordnen",
-				en: "Separating business activities and assigning transactions to the correct period",
-			},
-			{
-				uk: "Передплачені витрати та доходи, отримані за майбутній період",
-				de: "Vorausbezahlte Aufwendungen und im Voraus vereinnahmte Erträge",
-				en: "Prepaid expenses and income received in advance",
-			},
-			{
-				uk: "Нараховані доходи й витрати без оплати на звітну дату",
-				de: "Aufgelaufene Erträge und Aufwendungen ohne Zahlung am Stichtag",
-				en: "Accrued income and expenses unpaid at the reporting date",
-			},
-			{
-				uk: "Інші вимоги й борги, дисконт при фінансуванні та їх проведення",
-				de: "Sonstige Forderungen und Schulden sowie Finanzierung mit Disagio buchen",
-				en: "Posting other receivables and payables and financing discounts",
-			},
-			{
-				uk: "Податок у перехідних операціях та закриття рахунків ПДВ",
-				de: "Steuerbehandlung rund um den Stichtag und Abschluss der Umsatzsteuerkonten",
-				en: "Tax treatment around the reporting date and closing VAT accounts",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Як оцінити статтю перед включенням до балансу",
-			de: "Bilanzposten vor dem Ausweis bewerten",
-			en: "Measuring items before they enter the balance sheet",
-		}, topics: []curriculumText{
-			{
-				uk: "Коли визнавати статтю та яке майно належить до діяльності",
-				de: "Wann ein Posten anzusetzen ist und welche Güter betrieblich zuzuordnen sind",
-				en: "When to recognise an item and which assets belong to the business",
-			},
-			{
-				uk: "Первісна вартість придбання й витрати на виготовлення",
-				de: "Anschaffungs- und Herstellungskosten herleiten",
-				en: "Determining acquisition and production cost",
-			},
-			{
-				uk: "Як обачність і зміна вартості впливають на оцінку",
-				de: "Wie Vorsicht und Wertänderungen die Bewertung beeinflussen",
-				en: "How prudence and value changes affect measurement",
-			},
-			{
-				uk: "Торгова та податкова оцінка і їх зв’язок",
-				de: "Handels- und Steuerbewertung und ihr Zusammenhang",
-				en: "Commercial and tax measurement and how they relate",
-			},
-			{
-				uk: "Як відображають ділову репутацію при придбанні бізнесу",
-				de: "Geschäftswert beim Erwerb eines Unternehmens einordnen",
-				en: "Accounting for goodwill acquired with a business",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Необоротні активи від придбання до вибуття",
-			de: "Anlagevermögen vom Zugang bis zum Abgang begleiten",
-			en: "Non-current assets from acquisition to disposal",
-		}, topics: []curriculumText{
-			{
-				uk: "Амортизоване та неамортизоване майно і його реєстр",
-				de: "Abnutzbare und nicht abnutzbare Güter im Anlagenverzeichnis",
-				en: "Depreciable and non-depreciable assets and their register",
-			},
-			{
-				uk: "Строк використання й методи амортизації за часом або обсягом роботи",
-				de: "Nutzungsdauer und zeit- oder leistungsbezogene Abschreibungsmethoden",
-				en: "Useful life and time- or usage-based depreciation methods",
-			},
-			{
-				uk: "Лінійна й прискорена амортизація, будівлі та малоцінні активи",
-				de: "Lineare und beschleunigte Abschreibung, Gebäude und geringwertige Güter",
-				en: "Straight-line and accelerated depreciation, buildings and low-value assets",
-			},
-			{
-				uk: "Зменшення корисності, відновлення вартості та спрощені оцінки",
-				de: "Wertminderung, Wertaufholung und vereinfachte Bewertung",
-				en: "Impairment, reversals and simplified measurement",
-			},
-			{
-				uk: "Ремонт, поліпшення, продаж та списання майна",
-				de: "Reparaturen, Verbesserungen, Verkauf und Ausbuchung von Anlagen",
-				en: "Repairs, improvements, sales and derecognition of assets",
-			},
-			{
-				uk: "Інвестиційні пільги, спеціальна амортизація та особливості обліку електромобілів і гібридів",
-				de: "Investitionsvergünstigungen, Sonderabschreibung und Besonderheiten bei Elektro- und Hybridfahrzeugen",
-				en: "Investment incentives, special depreciation and treatment of electric and hybrid vehicles",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Запаси, дебіторка та інші оборотні активи",
-			de: "Vorräte, Forderungen und weitere kurzfristige Vermögenswerte",
-			en: "Inventory, receivables and other current assets",
-		}, topics: []curriculumText{
-			{
-				uk: "Як групувати оборотні активи в балансі",
-				de: "Kurzfristige Vermögenswerte in der Bilanz gliedern",
-				en: "Classifying current assets on the balance sheet",
-			},
-			{
-				uk: "Оцінка запасів за інвентаризацією, собівартістю та ринковими даними",
-				de: "Vorräte anhand von Inventur, Kosten und Marktwerten bewerten",
-				en: "Measuring inventory using stocktaking, cost and market data",
-			},
-			{
-				uk: "Платоспроможна, сумнівна та безнадійна дебіторка",
-				de: "Einbringliche, zweifelhafte und uneinbringliche Forderungen",
-				en: "Collectible, doubtful and uncollectible receivables",
-			},
-			{
-				uk: "Індивідуальні й групові коригування вартості боргів покупців",
-				de: "Einzelne und pauschale Wertkorrekturen bei Kundenforderungen",
-				en: "Individual and collective adjustments to customer receivables",
-			},
-			{
-				uk: "Оцінка коштів, залишків в іноземній валюті й короткострокових вкладень",
-				de: "Zahlungsmittel, Fremdwährungsbestände und kurzfristige Wertpapiere bewerten",
-				en: "Measuring cash, foreign currency balances and short-term investments",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Капітал, борги та майбутні зобов’язання",
-			de: "Eigenkapital, Schulden und ungewisse Verpflichtungen",
-			en: "Equity, debt and uncertain obligations",
-		}, topics: []curriculumText{
-			{
-				uk: "Як показують капітал у різних організаційних формах",
-				de: "Eigenkapital in unterschiedlichen Rechtsformen ausweisen",
-				en: "Presenting equity under different legal forms",
-			},
-			{
-				uk: "Класифікація боргів за походженням і строком погашення",
-				de: "Schulden nach Entstehung und Fälligkeit gliedern",
-				en: "Classifying debt by origin and maturity",
-			},
-			{
-				uk: "Оцінка зобов’язань, строк погашення та вплив валюти",
-				de: "Schulden bewerten und Laufzeit und Währung berücksichtigen",
-				en: "Measuring liabilities and accounting for maturity and currency",
-			},
-			{
-				uk: "Коли створюють забезпечення, як їх оцінюють і переглядають",
-				de: "Rückstellungen bilden, bewerten und überprüfen",
-				en: "Recognising, measuring and reassessing provisions",
-			},
-			{
-				uk: "Як використання забезпечення відрізняється від його сторнування",
-				de: "Inanspruchnahme und Auflösung von Rückstellungen unterscheiden",
-				en: "Distinguishing use from reversal of a provision",
-			},
-		}},
-		{title: curriculumText{
-			uk: "Від документів періоду до річної звітності",
-			de: "Von den Belegen des Jahres zum Abschluss",
-			en: "From the period’s documents to annual reporting",
-		}, topics: []curriculumText{
-			{
-				uk: "Заключні проведення, інвентаризаційні розбіжності та виправлення",
-				de: "Abschlussbuchungen, Inventurdifferenzen und Korrekturen",
-				en: "Closing entries, stocktaking differences and corrections",
-			},
-			{
-				uk: "Баланс, звіт про результат і перевірка зв’язку між ними",
-				de: "Bilanz, Ergebnisrechnung und Abstimmung zwischen beiden",
-				en: "The balance sheet, income statement and reconciliation between them",
-			},
-			{
-				uk: "Відмінності бухгалтерських і податкових показників та позабалансові коригування",
-				de: "Unterschiede zwischen Rechnungslegung und Steuerrechnung sowie außerbilanzielle Korrekturen",
-				en: "Differences between financial and tax figures and adjustments outside the balance sheet",
-			},
-			{
-				uk: "Форми звітності й цифрове подання балансу та декларацій",
-				de: "Berichtsformen und digitale Übermittlung von Bilanz und Steuererklärungen",
-				en: "Reporting formats and digital submission of the balance sheet and tax returns",
-			},
-			{
-				uk: "Підсумковий кейс від пакета документів і проведень до звіреної звітності",
-				de: "Abschlussfall vom Belegpaket und den Buchungen bis zum abgestimmten Bericht",
-				en: "A capstone case from a set of documents and entries to reconciled reports",
-			},
-		}},
+		{
+			id: "why-accounting", level: 1,
+			title: curriculumText{"Навіщо потрібен бухгалтерський облік", "Wozu braucht ein Unternehmen Buchführung?", "Why businesses need accounting"},
+			goal:  curriculumText{"Зрозумієте, яку інформацію дає облік і кому вона потрібна.", "Du erfährst, welche Informationen die Buchführung liefert und wer sie braucht.", "You’ll learn what accounting tells us and who uses that information."},
+			topics: []curriculumText{
+				{"Підприємство, господарські операції та користувачі інформації", "Unternehmen, Geschäftsvorfälle und Nutzer von Buchführungsinformationen", "Businesses, transactions and users of accounting information"},
+				{"Що облік показує про майно, борги та результат діяльності", "Was die Buchführung über Vermögen, Schulden und Erfolg zeigt", "What accounting shows about assets, debts and business performance"},
+				{"Обов’язки підприємства та нормативна база", "Aufzeichnungspflichten und ihre rechtlichen Grundlagen", "Record-keeping duties and their legal basis"},
+			},
+			deTopic: curriculumText{uk: "Торговий кодекс (HGB) і відмінність бухгалтерського обліку від податкового", de: "Handelsgesetzbuch (HGB) und die Abgrenzung zum Steuerrecht"},
+			uaTopic: curriculumText{"Закон про бухгалтерський облік, НП(С)БО та відмінність від податкового обліку", "Das ukrainische Rechnungslegungsgesetz, nationale Rechnungslegungsstandards (NP(S)BO) und die Abgrenzung zum Steuerrecht", "Ukraine’s accounting law, national accounting standards (NP(S)BO) and the distinction from tax accounting"},
+		},
+		{
+			id: "assets-and-balance-sheet", level: 1,
+			title: curriculumText{"Майно підприємства та баланс", "Vermögen und Bilanz", "Business assets and the balance sheet"},
+			goal:  curriculumText{"Навчитеся пояснювати, що має підприємство та за рахунок чого це майно сформоване.", "Du kannst erklären, welches Vermögen ein Unternehmen hat und wie es finanziert ist.", "You’ll learn to explain what a business owns and how it finances those assets."},
+			topics: []curriculumText{
+				{"Активи: склад майна та його використання", "Aktiva: Zusammensetzung und Verwendung des Vermögens", "Assets: what a business owns and how it uses those resources"},
+				{"Пасиви: власний капітал, зобов’язання та джерела фінансування", "Passiva: Eigenkapital und Schulden als Finanzierungsquellen", "Equity and liabilities as sources of financing"},
+				{"Балансове рівняння й вплив внесків власника та позик", "Bilanzgleichung und die Wirkung von Einlagen und Darlehen", "The accounting equation and the effect of owner contributions and loans"},
+			},
+			prerequisites: []string{"why-accounting"},
+		},
+		{
+			id: "inventory-count", level: 1,
+			title: curriculumText{"Інвентаризація майна та зобов’язань", "Inventur von Vermögen und Schulden", "Verifying assets and liabilities"},
+			goal:  curriculumText{"Пов’яжете фактичні залишки з обліковими даними та балансом.", "Du lernst, tatsächliche Bestände mit den Aufzeichnungen und der Bilanz abzugleichen.", "You’ll learn to reconcile actual balances with the records and the balance sheet."},
+			topics: []curriculumText{
+				{"Мета, підготовка та способи проведення інвентаризації", "Zweck, Vorbereitung und Verfahren der Inventur", "Purpose, preparation and methods of stocktaking"},
+				{"Перевірка майна, дебіторської заборгованості та зобов’язань", "Überprüfung von Vermögenswerten, Forderungen und Schulden", "Verifying assets, receivables and liabilities"},
+				{"Документування результатів і відображення розбіжностей", "Dokumentation der Ergebnisse und Buchung von Inventurdifferenzen", "Documenting results and recording discrepancies"},
+			},
+			prerequisites: []string{"assets-and-balance-sheet"},
+			deTheory:      "a",
+		},
+		{
+			id: "balance-sheet-to-accounts", level: 1,
+			title: curriculumText{"Від балансу до рахунків", "Von der Bilanz zu den Konten", "From the balance sheet to the accounts"},
+			goal:  curriculumText{"Навчитеся показувати зміни окремої статті балансу на Т-рахунку.", "Du lernst, Veränderungen eines Bilanzpostens auf einem T-Konto darzustellen.", "You’ll learn to show changes in a balance sheet item on a T-account."},
+			topics: []curriculumText{
+				{"Будова Т-рахунку: дебет ліворуч, кредит праворуч", "Aufbau des T-Kontos: Soll links, Haben rechts", "The T-account: debit on the left, credit on the right"},
+				{"Активні й пасивні рахунки: початкове сальдо, збільшення та зменшення", "Aktiv- und Passivkonten: Anfangsbestand, Zugänge und Abgänge", "Asset accounts and equity or liability accounts: opening balances, increases and decreases"},
+				{"Обороти, кінцеве сальдо й зв’язок рахунків із балансом", "Kontenumsätze, Schlusssalden und der Bezug zur Bilanz", "Account movements, closing balances and their link to the balance sheet"},
+			},
+			prerequisites: []string{"assets-and-balance-sheet"},
+		},
+		{
+			id: "double-entry", level: 1,
+			title: curriculumText{"Подвійний запис і проведення", "Doppelte Buchführung und Buchungssätze", "Double-entry accounting and journal entries"},
+			goal:  curriculumText{"Навчитеся самостійно визначати рахунки, сторони та суми проведення.", "Du lernst, die Konten, Buchungsseiten und Beträge für einen Buchungssatz zu bestimmen.", "You’ll learn which accounts to debit and credit and for what amounts."},
+			topics: []curriculumText{
+				{"Чотири типи змін балансу", "Die vier Arten von Bilanzveränderungen", "The four types of balance sheet changes"},
+				{"Прості та складні проведення: дебет і кредит", "Einfache und zusammengesetzte Buchungssätze im Soll und Haben", "Debits and credits in simple and compound journal entries"},
+				{"Вибір рахунків і перевірка рівності сум за дебетом і кредитом", "Konten auswählen und Soll- und Habensummen abgleichen", "Choosing accounts and checking that debit and credit totals match"},
+			},
+			prerequisites: []string{"balance-sheet-to-accounts"},
+			deTheory:      "b",
+			uaTheory:      "b",
+		},
+		{
+			id: "documents-and-records", level: 1,
+			title: curriculumText{"Документи й організація обліку", "Belege und Organisation der Buchführung", "Documents and accounting records"},
+			goal:  curriculumText{"Навчитеся знаходити рахунки та простежувати операцію від документа до запису.", "Du lernst, das passende Konto zu finden und einen Geschäftsvorfall vom Beleg bis zur Buchung nachzuvollziehen.", "You’ll learn to find the right account and trace a transaction from its source document to the accounting entry."},
+			topics: []curriculumText{
+				{"Первинні документи, облікові регістри та зберігання даних", "Belege, Buchungsregister und Aufbewahrung von Aufzeichnungen", "Source documents, accounting registers and record retention"},
+				{"План рахунків і пошук за номером або назвою", "Kontenplan und Suche nach Kontonummer oder Kontobezeichnung", "Using the chart of accounts to look up an account by name or number"},
+				{"Каса, банк, виписки та перекази коштів між рахунками", "Kasse, Kontoauszüge und Überträge zwischen Konten", "Cash records, bank statements and transfers between accounts"},
+			},
+			deTopic:       curriculumText{uk: "Типовий і робочий плани рахунків (Kontenrahmen і Kontenplan) та кошти в дорозі (Geldtransit)", de: "Kontenrahmen, betrieblicher Kontenplan und Geldtransit"},
+			uaTopic:       curriculumText{"План рахунків України; касові документи та кошти в дорозі", "Der ukrainische Kontenplan, Kassenbelege und Geldtransit", "The Ukrainian chart of accounts, cash documents and cash in transit"},
+			prerequisites: []string{"double-entry"},
+			uaTheory:      "a",
+		},
+		{
+			id: "income-expenses-and-profit", level: 1,
+			title: curriculumText{"Доходи, витрати та фінансовий результат", "Erträge, Aufwendungen und Ergebnis", "Income, expenses and profit or loss"},
+			goal:  curriculumText{"Побачите, як діяльність підприємства змінює результат і власний капітал.", "Du siehst, wie sich die Geschäftstätigkeit auf das Ergebnis und das Eigenkapital auswirkt.", "You’ll see how business activity affects profit or loss and equity."},
+			topics: []curriculumText{
+				{"Доходи й витрати та їх відмінність від руху грошей", "Erträge und Aufwendungen im Unterschied zu Ein- und Auszahlungen", "How income and expenses differ from cash receipts and payments"},
+				{"Визнання операцій і рахунки фінансового результату", "Erfassung von Geschäftsvorfällen und Konten zur Ergebnisermittlung", "Recognising transactions and using profit and loss accounts"},
+				{"Прибуток, збиток та їх зв’язок із власним капіталом", "Gewinn, Verlust und ihr Zusammenhang mit dem Eigenkapital", "Profit, loss and their effect on equity"},
+			},
+			prerequisites: []string{"double-entry"},
+			deTheory:      "c",
+		},
+		{
+			id: "basic-accounting-cycle", level: 1,
+			title: curriculumText{"Повний базовий обліковий цикл", "Der vollständige Buchführungszyklus", "The complete basic accounting cycle"},
+			goal:  curriculumText{"Об’єднаєте баланс, рахунки та проведення в один послідовний приклад.", "Du verbindest Bilanz, Konten und Buchungssätze in einem Beispiel von der Eröffnung bis zum Abschluss.", "You’ll connect the balance sheet, accounts and journal entries in one example from opening to closing."},
+			topics: []curriculumText{
+				{"Початковий баланс і відкриття рахунків", "Eröffnungsbilanz und Eröffnung der Konten", "Opening balance sheet and opening the accounts"},
+				{"Відображення операцій, обороти та перевірка залишків", "Geschäftsvorfälle buchen sowie Kontenumsätze und Salden prüfen", "Recording transactions and checking account activity and balances"},
+				{"Визначення результату, закриття рахунків і кінцевий баланс", "Ergebnisermittlung, Kontenabschluss und Schlussbilanz", "Determining profit or loss, closing the accounts and preparing the closing balance sheet"},
+			},
+			deTopic:       curriculumText{uk: "Звірка оборотів і залишків за відомістю (Summen- und Saldenliste)", de: "Abstimmung mithilfe der Summen- und Saldenliste"},
+			uaTopic:       curriculumText{"Початкові сальдо, оборотно-сальдова відомість і закриття на фінансовий результат", "Anfangssalden, Summen- und Saldenliste und Abschluss über das Ergebniskonto", "Opening balances, the trial balance and closing to the financial result"},
+			prerequisites: []string{"documents-and-records", "income-expenses-and-profit"},
+			uaTheory:      "c",
+		},
+		{
+			id: "purchases-and-sales", level: 2,
+			title: curriculumText{"Закупівлі, продажі та рух товарів", "Wareneinkauf, Verkauf und Warenbewegungen", "Purchases, sales and inventory movements"},
+			goal:  curriculumText{"Навчитеся простежувати рух товару й формування результату від продажу.", "Du verfolgst den Warenfluss und ermittelst das Ergebnis aus dem Verkauf.", "You’ll learn to track goods and work out the profit on their sale."},
+			topics: []curriculumText{
+				{"Надходження товарів, супутні витрати та складський облік", "Wareneingang, Bezugskosten und Lagerbuchführung", "Goods received, purchasing costs and inventory records"},
+				{"Продаж, дохід і собівартість реалізації", "Umsatzerlöse und Wareneinsatz", "Sales revenue and cost of goods sold"},
+				{"Залишки товарів і звірка обліку з інвентаризацією", "Warenbestände und Abstimmung mit der Inventur", "Stock balances and reconciliation with stocktaking results"},
+			},
+			prerequisites: []string{"basic-accounting-cycle"},
+		},
+		{
+			id: "vat", level: 2,
+			title: curriculumText{"ПДВ: розрахунок, облік і документи", "Umsatzsteuer: Berechnung, Buchung und Belege", "VAT: calculations, entries and documents"},
+			goal:  curriculumText{"Пов’яжете розрахунок ПДВ із проведеннями, документами та звітуванням.", "Du verknüpfst die Umsatzsteuerberechnung mit Buchungssätzen, Belegen und Meldungen.", "You’ll connect VAT calculations with accounting entries, documents and reporting."},
+			topics: []curriculumText{
+				{"База оподаткування, сума без ПДВ, податок і загальна сума", "Bemessungsgrundlage, Nettobetrag, Steuer und Bruttobetrag", "Tax base, net amount, VAT and gross amount"},
+				{"Навчальний калькулятор ПДВ: прямий і зворотний розрахунок", "Umsatzsteuerrechner: Berechnung aus dem Netto- und dem Bruttobetrag", "Practice calculator: working out VAT from net and gross amounts"},
+				{"Облік вхідного й вихідного ПДВ, документи та звірка податку", "Vorsteuer und Umsatzsteuer bei Einkauf und Verkauf, Belege und Abstimmung", "Accounting for input and output VAT, supporting documents and reconciliation"},
+			},
+			deTopic:       curriculumText{uk: "Відрахування вхідного ПДВ (Vorsteuer), рахунок-фактура та попередня декларація з ПДВ", de: "Vorsteuerabzug, Rechnung und Umsatzsteuer-Voranmeldung"},
+			uaTopic:       curriculumText{"Податкові зобов’язання й кредит, перша подія та податкова накладна", "Umsatzsteuerverbindlichkeit, Vorsteuer, erstes Ereignis und ukrainische Steuerrechnung", "VAT liabilities and credits, the first-event rule and the Ukrainian VAT invoice"},
+			prerequisites: []string{"documents-and-records", "purchases-and-sales"},
+		},
+		{
+			id: "settlements-and-adjustments", level: 2,
+			title: curriculumText{"Розрахунки, аванси, знижки та повернення", "Zahlungen, Anzahlungen, Rabatte und Rückgaben", "Settlements, advances, discounts and returns"},
+			goal:  curriculumText{"Навчитеся відображати повний шлях розрахунків із контрагентами.", "Du lernst, offene Forderungen und Verbindlichkeiten vom Entstehen bis zur Zahlung oder Berichtigung zu verfolgen.", "You’ll learn to track customer and supplier balances from the initial transaction through payment or adjustment."},
+			topics: []curriculumText{
+				{"Дебіторська й кредиторська заборгованість та оплата", "Forderungen, Verbindlichkeiten und ihre Begleichung", "Receivables, payables and their settlement"},
+				{"Надані й отримані аванси та завершення розрахунків", "Geleistete und erhaltene Anzahlungen und ihre Verrechnung", "Advances paid and received and how they are applied to the final bill"},
+				{"Знижки, повернення і відповідні коригування ПДВ", "Rabatte, Rückgaben und entsprechende Umsatzsteuerberichtigungen", "Discounts, returns and related VAT adjustments"},
+			},
+			prerequisites: []string{"vat"},
+		},
+		{
+			id: "owner-transactions", level: 2,
+			title: curriculumText{"Операції з власником підприємства", "Geschäftsvorfälle mit dem Inhaber", "Transactions with business owners"},
+			goal:  curriculumText{"Навчитеся відокремлювати кошти підприємства від особистих операцій власника.", "Du lernst, betriebliche Mittel von privaten Vorgängen des Inhabers zu trennen.", "You’ll learn to distinguish business funds from an owner’s personal transactions."},
+			topics: []curriculumText{
+				{"Внески власника та зміни капіталу", "Einlagen und Veränderungen des Eigenkapitals", "Owner contributions and changes in equity"},
+				{"Вилучення коштів, виплати й використання майна", "Entnahmen, Ausschüttungen und Nutzung von Betriebsvermögen", "Withdrawals, distributions and use of business assets"},
+				{"Відмінності обліку залежно від організаційної форми", "Unterschiede in der Buchführung je nach Rechtsform", "Accounting differences by legal form"},
+			},
+			deTopic:       curriculumText{uk: "Приватні внески й вилучення в одноосібного підприємця та виплати учасникам товариства", de: "Privateinlagen und Privatentnahmen beim Einzelunternehmen sowie Ausschüttungen an Gesellschafter"},
+			uaTopic:       curriculumText{"Внески до капіталу, дивіденди та відмінність від особистих коштів ФОП", "Kapitaleinlagen, Dividenden und private Mittel ukrainischer Einzelunternehmer (FOP)", "Capital contributions, dividends and personal funds of Ukrainian sole proprietors (FOPs)"},
+			prerequisites: []string{"basic-accounting-cycle"},
+		},
+		{
+			id: "payroll", level: 2,
+			title: curriculumText{"Зарплата та витрати роботодавця", "Lohnabrechnung und Arbeitgeberaufwand", "Payroll and employer costs"},
+			goal:  curriculumText{"Пройдете шлях від нарахованої зарплати до виплати й обліку зобов’язань.", "Du gehst vom Bruttolohn bis zur Auszahlung und Buchung der Verbindlichkeiten.", "You’ll work from gross pay through payment and the recognition of liabilities."},
+			topics: []curriculumText{
+				{"Нарахована зарплата, утримання та сума до виплати", "Bruttolohn, Abzüge und Nettolohn", "Gross pay, deductions and net pay"},
+				{"Внески роботодавця й додаткові виплати працівникам", "Arbeitgeberbeiträge und zusätzliche Leistungen an Beschäftigte", "Employer contributions and additional employee benefits"},
+				{"Навчальний зарплатний калькулятор, проведення та розрахунковий документ", "Lohnrechner zum Üben, Entgeltabrechnung und Buchungssätze", "Practice payroll calculator, payslips and journal entries"},
+			},
+			deTopic:       curriculumText{uk: "Податок із зарплати (Lohnsteuer) та внески на соціальне страхування", de: "Lohnsteuer und Sozialversicherungsbeiträge"},
+			uaTopic:       curriculumText{"ПДФО, військовий збір та ЄСВ у розрахунку й проведеннях", "Ukrainische Einkommensteuer, Militärabgabe und einheitlicher Sozialbeitrag in Abrechnung und Buchung", "Ukrainian personal income tax, military levy and unified social contribution in payroll calculations and entries"},
+			prerequisites: []string{"documents-and-records", "income-expenses-and-profit"},
+		},
+		{
+			id: "taxes-and-expenses", level: 2,
+			title: curriculumText{"Податки та витрати з особливими правилами", "Betriebliche Steuern und Aufwendungen mit Sonderregeln", "Business taxes and expenses with special rules"},
+			goal:  curriculumText{"Навчитеся розрізняти бухгалтерські витрати й їх податкове врахування.", "Du lernst, buchhalterischen Aufwand von seiner steuerlichen Behandlung zu unterscheiden.", "You’ll learn to distinguish how expenses are recorded from how they are treated for tax."},
+			topics: []curriculumText{
+				{"Основні податки підприємства та розрахунки з бюджетом", "Wichtige betriebliche Steuern und Abrechnung mit der Steuerbehörde", "Main business taxes and settlements with the tax authority"},
+				{"Подарунки, представницькі витрати та відрядження", "Geschenke, Bewirtung und Dienstreisen", "Gifts, business entertainment and travel expenses"},
+				{"Податкові обмеження, підтвердні документи та коригування", "Steuerliche Einschränkungen, Nachweise und Korrekturen", "Tax restrictions, supporting documents and adjustments"},
+			},
+			deTopic:       curriculumText{uk: "Торговий і податковий фінансовий результат у Німеччині", de: "Handelsrechtlicher und steuerlicher Gewinn in Deutschland"},
+			uaTopic:       curriculumText{"Податкові різниці та правила врахування витрат в Україні", "Steuerliche Ergebnisanpassungen und Berücksichtigung von Betriebsausgaben in der Ukraine", "Tax adjustments and the treatment of business expenses in Ukraine"},
+			prerequisites: []string{"basic-accounting-cycle"},
+		},
+		{
+			id: "non-current-assets", level: 3,
+			title: curriculumText{"Придбання та вибуття необоротних активів", "Zugang und Abgang von Anlagevermögen", "Buying and disposing of non-current assets"},
+			goal:  curriculumText{"Навчитеся простежувати актив від придбання до продажу або списання.", "Du verfolgst einen Vermögensgegenstand vom Zugang bis zum Verkauf oder zur Ausbuchung.", "You’ll learn to trace an asset from acquisition to sale or write-off."},
+			topics: []curriculumText{
+				{"Визнання активу та формування первісної вартості", "Ansatz eines Vermögensgegenstands und Ermittlung der Anschaffungskosten", "Recognising an asset and determining its initial cost"},
+				{"Виготовлення, поліпшення й поточний ремонт", "Herstellung, nachträgliche Verbesserungen und laufende Instandhaltung", "Construction, improvements and routine repairs"},
+				{"Продаж, ліквідація та результат вибуття", "Verkauf, Ausbuchung und Abgangsergebnis", "Sale, scrapping and the gain or loss on disposal"},
+			},
+			prerequisites: []string{"basic-accounting-cycle", "purchases-and-sales"},
+		},
+		{
+			id: "depreciation-and-impairment", level: 3,
+			title: curriculumText{"Амортизація та зміна вартості активів", "Abschreibungen und Wertänderungen", "Depreciation and changes in asset value"},
+			goal:  curriculumText{"Навчитеся розподіляти вартість активу та відображати її зменшення.", "Du lernst, die Kosten über die Nutzungsdauer zu verteilen und Wertminderungen zu erfassen.", "You’ll learn to allocate an asset’s cost over its useful life and record impairment."},
+			topics: []curriculumText{
+				{"Строк використання, база й методи амортизації", "Nutzungsdauer, Abschreibungsbasis und Abschreibungsmethoden", "Useful life, depreciable amount and depreciation methods"},
+				{"Розрахунок амортизації та проведення", "Berechnung und Buchung von Abschreibungen", "Calculating and recording depreciation"},
+				{"Зменшення корисності та відмінності бухгалтерського й податкового обліку", "Wertminderung und Unterschiede zwischen der Rechnungslegung für Handels- und Steuerzwecke", "Impairment and differences between financial and tax accounting"},
+			},
+			prerequisites: []string{"non-current-assets"},
+		},
+		{
+			id: "current-assets", level: 3,
+			title: curriculumText{"Оцінка запасів та інших оборотних активів", "Bewertung von Vorräten und sonstigem Umlaufvermögen", "Valuing inventory and other current assets"},
+			goal:  curriculumText{"Навчитеся перевіряти облікову вартість оборотних активів перед звітуванням.", "Du lernst, die Buchwerte des Umlaufvermögens vor dem Abschluss zu überprüfen.", "You’ll learn to review the carrying amounts of current assets before preparing financial statements."},
+			topics: []curriculumText{
+				{"Оцінка запасів і собівартості їх вибуття", "Bewertung von Vorräten und ihrer Abgänge", "Valuing inventory and determining the cost of inventory issued or sold"},
+				{"Сумнівна й безнадійна дебіторська заборгованість", "Zweifelhafte und uneinbringliche Forderungen", "Doubtful and uncollectible receivables"},
+				{"Оцінка коштів, фінансових інвестицій і відповідні коригування", "Bewertung von Zahlungsmitteln und Finanzanlagen und die zugehörigen Korrekturen", "Valuing cash and investments and recording adjustments"},
+			},
+			prerequisites: []string{"purchases-and-sales", "settlements-and-adjustments"},
+		},
+		{
+			id: "equity-liabilities-and-provisions", level: 3,
+			title: curriculumText{"Власний капітал, зобов’язання та забезпечення", "Eigenkapital, Verbindlichkeiten und Rückstellungen", "Equity, liabilities and provisions"},
+			goal:  curriculumText{"Навчитеся розрізняти джерела фінансування й оцінювати майбутні виплати.", "Du lernst, Finanzierungsquellen zu unterscheiden und künftige Zahlungen aus Verpflichtungen einzuschätzen.", "You’ll learn to distinguish sources of financing and estimate future payments on obligations."},
+			topics: []curriculumText{
+				{"Склад власного капіталу та зміни за період", "Bestandteile des Eigenkapitals und Veränderungen im Berichtszeitraum", "Components of equity and how they change during the period"},
+				{"Поточні й довгострокові зобов’язання", "Kurz- und langfristige Verbindlichkeiten", "Current and non-current liabilities"},
+				{"Забезпечення: визнання, оцінка, використання та перегляд", "Rückstellungen: Ansatz, Bewertung, Inanspruchnahme und Überprüfung", "Provisions: recognition, measurement, use and review"},
+			},
+			prerequisites: []string{"owner-transactions", "settlements-and-adjustments"},
+		},
+		{
+			id: "period-adjustments", level: 3,
+			title: curriculumText{"Доходи й витрати відповідного періоду", "Periodengerechte Erträge und Aufwendungen", "Income and expenses in the right period"},
+			goal:  curriculumText{"Навчитеся відносити результат операції до періоду, якого вона стосується.", "Du lernst, Erträge und Aufwendungen der richtigen Periode zuzuordnen.", "You’ll learn to assign income and expenses to the periods they relate to."},
+			topics: []curriculumText{
+				{"Нарахування та відмінність від моменту оплати", "Periodengerechte Erfassung und Abgrenzung vom Zahlungszeitpunkt", "Accrual accounting and the difference between recognition and payment"},
+				{"Передплачені витрати й отримані наперед доходи", "Vorausbezahlte Aufwendungen und im Voraus vereinnahmte Erträge", "Prepaid expenses and income received in advance"},
+				{"Нараховані доходи, витрати та коригування при закритті", "Noch nicht bezahlte Erträge und Aufwendungen sowie Abschlussbuchungen", "Accrued income and expenses and period-end adjustments"},
+			},
+			deTopic:       curriculumText{uk: "Активні й пасивні статті розмежування періодів (Rechnungsabgrenzungsposten)", de: "Aktive und passive Rechnungsabgrenzungsposten"},
+			uaTopic:       curriculumText{"Витрати й доходи майбутніх періодів за українськими правилами", "Ukrainische Konten zur Abgrenzung von Aufwendungen und Erträgen", "Ukrainian accounts for prepaid expenses and deferred income"},
+			prerequisites: []string{"basic-accounting-cycle", "settlements-and-adjustments"},
+		},
+		{
+			id: "imports-and-exports", level: 3,
+			title: curriculumText{"Міжнародні операції: імпорт та експорт", "Internationale Geschäfte: Einfuhr und Ausfuhr", "International transactions: imports and exports"},
+			goal:  curriculumText{"Навчитеся пов’язувати міжнародні поставки з документами, валютою та податками.", "Du lernst, Auslandslieferungen mit Belegen, Fremdwährungszahlungen und Steuern zu verknüpfen.", "You’ll learn how cross-border shipments connect to documents, foreign currency payments and tax."},
+			topics: []curriculumText{
+				{"Імпорт, експорт і документальне підтвердження операцій", "Einfuhr, Ausfuhr und Nachweise für Auslandsgeschäfte", "Imports, exports and supporting documents"},
+				{"Валютні розрахунки та курсові різниці", "Zahlungen in Fremdwährung und Kursdifferenzen", "Foreign currency settlements and exchange differences"},
+				{"Місцева специфіка ПДВ, митних платежів і міжнародних поставок", "Länderspezifische Regeln für Umsatzsteuer, Zoll und internationale Lieferungen", "Local rules on VAT, customs and international supplies"},
+			},
+			deTopic:       curriculumText{uk: "Внутрішньоєвропейські поставки та торгівля з країнами поза ЄС", de: "Innergemeinschaftliche Lieferungen und Handel mit Drittländern"},
+			uaTopic:       curriculumText{"Митне оформлення, імпортний ПДВ та підтвердження експорту", "Zollabfertigung, Einfuhrumsatzsteuer und Ausfuhrnachweise in der Ukraine", "Customs clearance, import VAT and evidence of export in Ukraine"},
+			prerequisites: []string{"settlements-and-adjustments"},
+		},
+		{
+			id: "annual-financial-statements", level: 3,
+			title: curriculumText{"Річне закриття та фінансова звітність", "Jahresabschluss und Berichterstattung", "Year-end closing and financial statements"},
+			goal:  curriculumText{"Повернетеся до балансу після всіх коригувань і складете узгоджену звітність.", "Du lernst, nach den Abschlussbuchungen das Jahr abzuschließen und die Berichte aufeinander abzustimmen.", "You’ll learn to close the year after adjustments and reconcile the figures across the financial statements."},
+			topics: []curriculumText{
+				{"Перевірка залишків, інвентаризаційні й завершальні записи", "Bestandsprüfung, Inventurdifferenzen und Abschlussbuchungen", "Checking balances, recording inventory discrepancies and making closing entries"},
+				{"Закриття доходів і витрат та складання звіту про фінансовий результат", "Abschluss der Ertrags- und Aufwandskonten und Erstellung der Gewinn- und Verlustrechnung", "Closing income and expense accounts and preparing the income statement"},
+				{"Детальна структура балансу, узгодження звітів і подання", "Bilanzgliederung, Abstimmung der Berichte und Einreichung", "Balance sheet structure, reconciliation across statements and filing"},
+			},
+			deTopic:       curriculumText{uk: "Баланс і звіт про прибутки та збитки (GuV) за торговим правом, податкова E-Bilanz", de: "Handelsrechtliche Bilanz und Gewinn- und Verlustrechnung (GuV) sowie steuerliche E-Bilanz"},
+			uaTopic:       curriculumText{"Баланс і звіт про фінансові результати за НП(С)БО та склад звітності за категорією підприємства", "Bilanz und Erfolgsrechnung nach NP(S)BO sowie Berichtsanforderungen nach Unternehmenskategorie", "Balance sheet and income statement under NP(S)BO and reporting requirements by business category"},
+			prerequisites: []string{"depreciation-and-impairment", "current-assets", "equity-liabilities-and-provisions", "period-adjustments"},
+		},
+		{
+			id: "complete-practice", level: 3,
+			title: curriculumText{"Наскрізна практика: від документів до звітності", "Praxisfall: von den Belegen bis zum Abschluss", "End-to-end practice: from documents to financial statements"},
+			goal:  curriculumText{"Самостійно пройдете обліковий період навчального підприємства.", "Du bearbeitest selbstständig eine Buchungsperiode für ein Beispielunternehmen.", "You’ll work through a full accounting period for a practice business."},
+			topics: []curriculumText{
+				{"Документи, вибір рахунків і проведення без готових підказок", "Belege auswerten, Konten auswählen und selbstständig buchen", "Reviewing source documents, selecting accounts and preparing entries independently"},
+				{"Т-рахунки, розрахунки податків і контроль узгодженості", "T-Konten, Steuerberechnungen und Abstimmung der Buchungen", "T-accounts, tax calculations and checking that records reconcile"},
+				{"Закриття періоду та звітність у кейсах торгівлі, послуг і виробництва", "Periodenabschluss und Berichte für Fallbeispiele aus Handel, Dienstleistungen und Produktion", "Period-end closing and reporting in retail, service and manufacturing examples"},
+			},
+			prerequisites: []string{"annual-financial-statements"},
+		},
 	}
 }

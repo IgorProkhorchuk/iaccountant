@@ -13,6 +13,7 @@ templ lessonDEB1(form postingForm, menu languageMenu) {
             <meta charset="utf-8"/>
             <meta name="viewport" content="width=device-width, initial-scale=1"/>
             <title>Дебет і кредит | iaccountant</title>
+            @siteFavicon()
             <link rel="stylesheet" href="/assets/home.css"/>
             <script src="/assets/de-b1.js" defer></script>
         </head>
@@ -20,17 +21,19 @@ templ lessonDEB1(form postingForm, menu languageMenu) {
             <a class="skip-link" href="#main">{ homeText("uk").skip }</a>
             @siteHeader("uk", menu)
             <main id="main" class="shell learning">
-                <h1>Дебет і кредит</h1>
-                <h2>Проведення банківської позики</h2>
-                <p>Підприємство отримало банківську позику на 460 EUR. Кошти надійшли на банківський рахунок.</p>
-                <p>Введена відповідь скидається після перезавантаження сторінки.</p>
-                <details>
-                    <summary>Підказка</summary>
-                    <p>Визнач, де збільшилися кошти та яке зобов’язання виникло. Один рядок відображає зміну активу, другий — зміну зобов’язання.</p>
-                </details>
-                <div id="posting-exercise">
-                    @postingFormView(form)
-                </div>
+                <article class="study-content study-paper practice-paper">
+                    <h1>Дебет і кредит</h1>
+                    <h2>Проведення банківської позики</h2>
+                    <p>Підприємство отримало банківську позику на 460 EUR. Кошти надійшли на банківський рахунок.</p>
+                    <p class="practice-note">Введена відповідь скидається після перезавантаження сторінки.</p>
+                    <details>
+                        <summary>Підказка</summary>
+                        <p>Визнач, де збільшилися кошти та яке зобов’язання виникло. Один рядок відображає зміну активу, другий — зміну зобов’язання.</p>
+                    </details>
+                    <div id="posting-exercise">
+                        @postingFormView(form)
+                    </div>
+                </article>
             </main>
         </body>
     </html>

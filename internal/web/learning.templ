@@ -1,5 +1,7 @@
 package web
 
+import "strconv"
+
 type learningLink struct {
     title, href, lang, flag string
 }
@@ -11,6 +13,7 @@ templ learningPage(lang, title string, back learningLink, menu languageMenu, con
             <meta charset="utf-8"/>
             <meta name="viewport" content="width=device-width, initial-scale=1"/>
             <title>{ title } | iaccountant</title>
+            @siteFavicon()
             <link rel="stylesheet" href="/assets/home.css"/>
         </head>
         <body>
@@ -52,25 +55,68 @@ templ learningChoices(title, intro string, links []learningLink) {
     </ul>
 }
 
-templ learningContents(title string, sections []outlineSection) {
-    <h1>{ title }</h1>
-    <ol class="learning-options section-list">
-        for _, section := range sections {
-            <li class="outline-card">
-                <h2>
-                    if section.href != "" {
-                        <a class="outline-link" href={ section.href }>
-                            { section.title }
-                            <span class="learning-arrow" aria-hidden="true">→</span>
+templ learningContents(country string, labels learningLabels, levels []outlineLevel) {
+    <div class="study-content contents-layout">
+        <header class="contents-heading">
+            <p class="contents-country">{ country }</p>
+            <h1>{ labels.contents }</h1>
+        </header>
+        <nav class="contents-nav" aria-label={ labels.levels }>
+            <ul>
+                for _, level := range levels {
+                    <li>
+                        <a href={ "#" + level.id }>
+                            <span class="outline-level">{ level.label }</span>
+                            <span>{ level.name }</span>
                         </a>
-                    } else {
-                        { section.title }
+                    </li>
+                }
+            </ul>
+        </nav>
+        <div class="contents-levels">
+            for _, level := range levels {
+                <section class="contents-level" id={ level.id } aria-labelledby={ level.id + "-title" }>
+                    <header class="level-heading">
+                        <p class="outline-level">{ level.label }</p>
+                        <h2 id={ level.id + "-title" }>{ level.name }</h2>
+                    </header>
+                    <ol class="section-list" start={ strconv.Itoa(level.start) }>
+                        for _, section := range level.sections {
+                            @outlineEntry(section, labels.prerequisites)
+                        }
+                    </ol>
+                </section>
+            }
+        </div>
+    </div>
+}
+
+templ outlineEntry(section outlineSection, prerequisitesLabel string) {
+    <li class="outline-card" id={ section.ID }>
+        <h3>
+            if section.theoryHref != "" {
+                <a class="outline-link" href={ section.theoryHref }>
+                    { section.Title }
+                    <span aria-hidden="true">→</span>
+                </a>
+            } else {
+                { section.Title }
+            }
+        </h3>
+        <p class="outline-goal">{ section.Goal }</p>
+        @outlineTopics(section.Topics)
+        if len(section.prerequisites) > 0 {
+            <p class="outline-prerequisites">
+                <strong>{ prerequisitesLabel }</strong>{ " " }
+                for i, link := range section.prerequisites {
+                    if i > 0 {
+                        { ", " }
                     }
-                </h2>
-                @outlineTopics(section.topics)
-            </li>
+                    <a href={ link.href }>{ link.title }</a>
+                }
+            </p>
         }
-    </ol>
+    </li>
 }
 
 templ outlineTopics(topics []string) {
@@ -82,7 +128,7 @@ templ outlineTopics(topics []string) {
 }
 
 templ learningTheory(title string, paragraphs []string, practice *learningLink) {
-    <article id="section-theory" aria-labelledby="theory-title">
+    <article class="study-content study-paper" id="section-theory" aria-labelledby="theory-title">
         <h1 id="theory-title">{ title }</h1>
         <div class="theory-copy">
             for _, paragraph := range paragraphs {

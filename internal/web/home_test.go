@@ -2,11 +2,61 @@ package web
 
 import (
 	"bytes"
+	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
+
+func TestHomeShowsTheSameLocalizedBrandLinkInHeaderAndFooter(t *testing.T) {
+	router := NewRouter()
+	for _, language := range homeLanguages() {
+		t.Run(language.tag, func(t *testing.T) {
+			path := "/" + language.tag
+			page := getLearningPage(t, router, path, "")
+			for _, element := range []string{"header", "footer"} {
+				_, afterStart, found := strings.Cut(page, "<"+element+" ")
+				region, _, closed := strings.Cut(afterStart, "</"+element+">")
+				_, afterLink, linked := strings.Cut(region, `<a class="brand" href="`+path+`"`)
+				brand, _, endLink := strings.Cut(afterLink, "</a>")
+				if !found || !closed || !linked || !endLink || !strings.Contains(brand, "ib<span>.</span>") ||
+					!strings.Contains(brand, `lang="de">Ich, der`) || !strings.Contains(brand, "<strong>Buchhalter</strong>") {
+					t.Errorf("the %s should show the ib. brand and link to %s", element, path)
+				}
+			}
+		})
+	}
+}
+
+func TestPublicPagesUseTheIBFavicon(t *testing.T) {
+	router := NewRouter()
+	for _, path := range []string{"/uk", "/de/courses/german-accounting", bankLoanExercisePath} {
+		t.Run(path, func(t *testing.T) {
+			page := getLearningPage(t, router, path, "")
+			head, _, _ := strings.Cut(page, "</head>")
+			const icon = `rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,`
+			_, afterIcon, found := strings.Cut(head, icon)
+			payload, _, closed := strings.Cut(afterIcon, `"`)
+			if !found || !closed {
+				t.Fatal("expected an SVG favicon in the page head")
+			}
+			svg, err := url.PathUnescape(payload)
+			if err != nil {
+				t.Fatalf("decode the favicon: %v", err)
+			}
+			var mark struct {
+				XMLName xml.Name  `xml:"svg"`
+				Text    string    `xml:"text"`
+				Dot     *struct{} `xml:"circle"`
+			}
+			if err := xml.Unmarshal([]byte(svg), &mark); err != nil || mark.Text != "ib" || mark.Dot == nil {
+				t.Errorf("expected a valid SVG with the ib. mark, got %q (%v)", svg, err)
+			}
+		})
+	}
+}
 
 func TestHomeRouteUsesLanguageNamedInTheURL(t *testing.T) {
 	tests := []struct {

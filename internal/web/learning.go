@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -54,21 +55,27 @@ func renderCourseContents(w http.ResponseWriter, r *http.Request) {
 	for _, section := range sections {
 		theoryPaths[section.ID] = sectionPath(locale, course.Slug, section.Slug)
 	}
-	curriculum := catalog.Curriculum(locale)
+	curriculum := catalog.Curriculum(course.Jurisdiction, locale)
 	outlineSections := make([]outlineSection, 0, len(curriculum))
+	sectionTitles := make(map[string]string, len(curriculum))
 	for _, section := range curriculum {
+		prerequisites := make([]learningLink, 0, len(section.Prerequisites))
+		for _, id := range section.Prerequisites {
+			prerequisites = append(prerequisites, learningLink{title: sectionTitles[id], href: "#" + id})
+		}
 		outlineSections = append(outlineSections, outlineSection{
-			title:  section.Title,
-			href:   theoryPaths[section.TheoryID],
-			topics: section.Topics,
+			CurriculumSection: section,
+			theoryHref:        theoryPaths[section.TheoryID],
+			prerequisites:     prerequisites,
 		})
+		sectionTitles[section.ID] = section.Title
 	}
 	labels := learningText(locale)
 	title := labels.contents + " · " + labels.countryName(course.Jurisdiction)
 	serveLearningPage(w, r, locale, title,
 		learningLink{title: labels.countries, href: courseSelectionPath(locale)},
 		func(lang string) string { return courseEntryPath(lang, course) },
-		learningContents(title, outlineSections))
+		learningContents(labels.countryName(course.Jurisdiction), labels, outlineLevels(outlineSections, labels)))
 }
 
 func renderCourseLanguages(w http.ResponseWriter, r *http.Request) {
@@ -109,8 +116,31 @@ func renderCourseLanguages(w http.ResponseWriter, r *http.Request) {
 }
 
 type outlineSection struct {
-	title, href string
-	topics      []string
+	catalog.CurriculumSection
+	theoryHref    string
+	prerequisites []learningLink
+}
+
+type outlineLevel struct {
+	id, label, name string
+	start           int
+	sections        []outlineSection
+}
+
+func outlineLevels(sections []outlineSection, labels learningLabels) []outlineLevel {
+	levels := make([]outlineLevel, len(labels.levelNames))
+	for i, name := range labels.levelNames {
+		number := strconv.Itoa(i + 1)
+		levels[i] = outlineLevel{id: "level-" + number, label: labels.level + " " + number, name: name}
+	}
+	for i, section := range sections {
+		level := &levels[section.Level-1]
+		if len(level.sections) == 0 {
+			level.start = i + 1
+		}
+		level.sections = append(level.sections, section)
+	}
+	return levels
 }
 
 func renderCourseSection(w http.ResponseWriter, r *http.Request) {
@@ -154,6 +184,9 @@ type learningLabels struct {
 	germany, ukraine                    string
 	home, countries, contents, practice string
 	chooseLanguage, availableLanguages  string
+	level, prerequisites                string
+	levels                              string
+	levelNames                          [3]string
 	languageAnd                         string
 	languageNames                       map[string]string
 }
@@ -179,6 +212,10 @@ func learningText(lang string) learningLabels {
 			practice:           "Übung zu Soll und Haben (auf Ukrainisch)",
 			chooseLanguage:     "Kurssprache wählen",
 			availableLanguages: "Dieser Kurs ist auf %s verfügbar.",
+			level:              "Stufe",
+			prerequisites:      "Voraussetzungen",
+			levels:             "Kursstufen",
+			levelNames:         [3]string{"Grundlagen der Buchführung", "Typische Geschäftsvorfälle", "Bewertung und Abschluss"},
 			languageAnd:        " und ",
 			languageNames:      map[string]string{"de": "Deutsch", "uk": "Ukrainisch", "en": "Englisch"},
 		}
@@ -193,6 +230,10 @@ func learningText(lang string) learningLabels {
 			contents:           "Course contents",
 			chooseLanguage:     "Choose a course language",
 			availableLanguages: "This course is available in %s.",
+			level:              "Level",
+			prerequisites:      "Prerequisites",
+			levels:             "Course levels",
+			levelNames:         [3]string{"Accounting fundamentals", "Common transactions", "Valuation and reporting"},
 			languageAnd:        " and ",
 			languageNames:      map[string]string{"de": "German", "uk": "Ukrainian", "en": "English"},
 		}
@@ -208,6 +249,10 @@ func learningText(lang string) learningLabels {
 			practice:           "Вправа на дебет і кредит",
 			chooseLanguage:     "Обери мову курсу",
 			availableLanguages: "Цей курс доступний %s.",
+			level:              "Рівень",
+			prerequisites:      "Передумови",
+			levels:             "Рівні курсу",
+			levelNames:         [3]string{"Основи обліку", "Типові операції", "Оцінка і звітність"},
 			languageAnd:        " та ",
 			languageNames:      map[string]string{"de": "німецькою", "uk": "українською", "en": "англійською"},
 		}

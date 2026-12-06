@@ -8,6 +8,7 @@ templ homePage(lang string, copy homeCopy) {
             <meta name="viewport" content="width=device-width, initial-scale=1"/>
             <meta name="description" content={ copy.intro }/>
             <title>{ copy.heading } | iaccountant</title>
+            @siteFavicon()
             <link rel="stylesheet" href="/assets/home.css"/>
         </head>
         <body>
@@ -34,13 +35,21 @@ templ homePage(lang string, copy homeCopy) {
     </html>
 }
 
+templ siteFavicon() {
+    <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23f8f6ef%22%2F%3E%3Ctext%20x%3D%222%22%20y%3D%2225%22%20fill%3D%22%23143427%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-weight%3D%22bold%22%20textLength%3D%2222%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3Eib%3C%2Ftext%3E%3Ccircle%20cx%3D%2227.7%22%20cy%3D%2223%22%20r%3D%222.15%22%20fill%3D%22%23925e12%22%2F%3E%3C%2Fsvg%3E"/>
+}
+
+templ siteBrand(lang string) {
+    <a class="brand" href={ homePath(lang) } aria-label={ "Ich, der Buchhalter — " + learningText(lang).home }>
+        <span class="brand-mark" aria-hidden="true">ib<span>.</span></span>
+        <span lang="de">Ich, der<br/><strong>Buchhalter</strong></span>
+    </a>
+}
+
 templ siteHeader(lang string, menu languageMenu) {
     <header class="site-header">
         <div class="shell header-layout">
-            <a class="brand" href={ homePath(lang) }>
-                <span class="brand-mark" aria-hidden="true"></span>
-                iaccountant
-            </a>
+            @siteBrand(lang)
             <nav class="language-switch" aria-label={ menu.label }>
                 <details>
                     <summary aria-label={ menu.label + ", " + menu.currentName }>{ menu.currentLabel }</summary>
@@ -64,7 +73,7 @@ templ siteHeader(lang string, menu languageMenu) {
 templ siteFooter(lang, notice string) {
     <footer class="site-footer">
         <div class="shell footer-layout">
-            <a class="brand" href={ homePath(lang) }>iaccountant</a>
+            @siteBrand(lang)
             <p>{ notice }</p>
         </div>
     </footer>
