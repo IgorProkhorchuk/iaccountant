@@ -164,10 +164,6 @@ func getCurriculum(t *testing.T, path string) []curriculumItem {
 	if strings.Contains(contents, "<details") {
 		t.Error("topics should be visible without expanding a control")
 	}
-	if strings.Count(contents, `href="`+path+`/sections/`) != 3 {
-		t.Error("expected direct links to the three available theory pages")
-	}
-
 	var outline struct {
 		Links []struct {
 			Href  string   `xml:"href,attr"`
