@@ -10,6 +10,8 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/parser"
 
 	"iaccountant/internal/catalog"
 	"iaccountant/internal/content"
@@ -148,6 +150,9 @@ type practiceView struct {
 
 func markdownComponent(markdown string) templ.Component {
 	var html bytes.Buffer
-	err := goldmark.Convert([]byte(markdown), &html)
+	err := goldmark.New(
+		goldmark.WithExtensions(extension.Table),
+		goldmark.WithParserOptions(parser.WithAttribute()),
+	).Convert([]byte(markdown), &html)
 	return templ.Raw(html.String(), err)
 }

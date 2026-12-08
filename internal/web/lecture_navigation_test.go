@@ -38,6 +38,12 @@ A desk owned by the business is an **asset**.
 
 A workshop owns a desk and owes money to a supplier. The desk is an asset. The unpaid bill is a liability.
 
+### Sample account {.t-account}
+
+| Assets | Liabilities |
+| --- | --- |
+| Desk | Supplier bill |
+
 ## Summary
 
 Identify the asset and the obligation separately.
@@ -80,7 +86,9 @@ Ownership of the desk makes it a resource of the business.
 
 	t.Run("lecture renders Markdown and offers practice", func(t *testing.T) {
 		page := getLearningPage(t, router, theoryURL, "uk")
-		for _, want := range []string{`<html lang="en">`, "Identifying business assets", "<strong>asset</strong>"} {
+		for _, want := range []string{`<html lang="en">`, "Identifying business assets", "<strong>asset</strong>",
+			`<h3 class="t-account">Sample account</h3>`,
+			"<th>Assets</th>", "<th>Liabilities</th>", "<td>Desk</td>", "<td>Supplier bill</td>"} {
 			if !strings.Contains(page, want) {
 				t.Errorf("lecture should contain %q", want)
 			}
