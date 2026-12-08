@@ -127,16 +127,38 @@ templ outlineTopics(topics []string) {
     </ul>
 }
 
-templ learningTheory(title string, paragraphs []string, practice *learningLink) {
+templ theoryParagraphs(paragraphs []string) {
+    for _, paragraph := range paragraphs {
+        <p>{ paragraph }</p>
+    }
+}
+
+templ learningTheory(title string, body templ.Component, practice *learningLink) {
     <article class="study-content study-paper" id="section-theory" aria-labelledby="theory-title">
         <h1 id="theory-title">{ title }</h1>
         <div class="theory-copy">
-            for _, paragraph := range paragraphs {
-                <p>{ paragraph }</p>
-            }
-            if practice != nil {
-                <a class="text-link" href={ practice.href } hreflang={ practice.lang }>{ practice.title }</a>
-            }
+            @body
         </div>
+        if practice != nil {
+            <a class="button button-primary study-action" href={ practice.href } hreflang={ practice.lang }>{ practice.title }</a>
+        }
+    </article>
+}
+
+templ learningPractice(title, hintLabel string, exercises []practiceView) {
+    <article class="study-content study-paper practice-paper">
+        <h1>{ title }</h1>
+        for _, exercise := range exercises {
+            <section class="theory-copy">
+                <h2>{ exercise.title }</h2>
+                @exercise.body
+                if exercise.hint != nil {
+                    <details>
+                        <summary>{ hintLabel }</summary>
+                        @exercise.hint
+                    </details>
+                }
+            </section>
+        }
     </article>
 }

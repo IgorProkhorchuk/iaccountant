@@ -4,7 +4,10 @@ go 1.26.5
 
 tool github.com/a-h/templ/cmd/templ
 
-require github.com/a-h/templ v0.3.1118
+require (
+	github.com/a-h/templ v0.3.1118
+	github.com/yuin/goldmark v1.8.7
+)
 
 require (
 	github.com/a-h/parse v0.0.42 // indirect

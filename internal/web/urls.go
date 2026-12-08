@@ -30,3 +30,7 @@ func courseLanguagePath(locale, courseSlug string) string {
 func sectionPath(locale, courseSlug, sectionSlug string) string {
 	return coursePath(locale, courseSlug) + "/sections/" + sectionSlug
 }
+
+func practicePath(locale, courseSlug, sectionSlug string) string {
+	return sectionPath(locale, courseSlug, sectionSlug) + "/practice"
+}

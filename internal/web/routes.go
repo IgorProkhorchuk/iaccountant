@@ -3,7 +3,10 @@ package web
 import (
 	"embed"
 	"io"
+	"io/fs"
 	"net/http"
+
+	"iaccountant/internal/content"
 )
 
 //go:embed lesson.js
@@ -13,13 +16,28 @@ var lessonScript string
 var homeAssets embed.FS
 
 func NewRouter() *http.ServeMux {
+	return newRouter(nil)
+}
+
+// NewPreviewRouter serves draft materials from the local content directory.
+func NewPreviewRouter(files fs.FS) *http.ServeMux {
+	return routerWithLibrary(content.NewLibrary(files, true))
+}
+
+func newRouter(files fs.FS) *http.ServeMux {
+	return routerWithLibrary(content.NewLibrary(files, false))
+}
+
+func routerWithLibrary(library content.Library) *http.ServeMux {
+	learning := learningRoutes{library: library}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", redirectEntry(homePath))
 	mux.HandleFunc("GET /{locale}", renderHome)
 	mux.HandleFunc("GET /{locale}/courses", renderCountrySelection)
-	mux.HandleFunc("GET /{locale}/courses/{courseSlug}", renderCourseContents)
+	mux.HandleFunc("GET /{locale}/courses/{courseSlug}", learning.renderCourseContents)
 	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/languages", renderCourseLanguages)
-	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/sections/{sectionSlug}", renderCourseSection)
+	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/sections/{sectionSlug}", learning.renderCourseSection)
+	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/sections/{sectionSlug}/practice", learning.renderLessonPractice)
 	registerLegacyRedirects(mux)
 
 	assets := http.FileServerFS(homeAssets)

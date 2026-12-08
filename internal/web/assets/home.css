@@ -346,6 +346,8 @@ body:has(> main > .study-content) {
 .theory-copy { max-width: 62ch; margin-block-start: 1.6rem; font-size: 1.1rem; line-height: 1.75; }
 .theory-copy p { margin: 0 0 1.1em; }
 .theory-copy p:last-child { margin-block-end: 0; }
+.study-content .study-action { margin-block-start: 1.5rem; color: white; }
+.study-content .study-action:hover { text-decoration: none; }
 
 .practice-paper h2 { margin: 1.25rem 0 .45rem; font-size: 1.25rem; line-height: 1.35; }
 .practice-paper p { margin: .45rem 0 .9rem; }

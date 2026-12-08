@@ -1,7 +1,9 @@
 package web
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
@@ -9,7 +11,12 @@ import (
 	"github.com/a-h/templ"
 
 	"iaccountant/internal/catalog"
+	"iaccountant/internal/content"
 )
+
+type learningRoutes struct {
+	library content.Library
+}
 
 func renderCountrySelection(w http.ResponseWriter, r *http.Request) {
 	locale := r.PathValue("locale")
@@ -33,7 +40,7 @@ func renderCountrySelection(w http.ResponseWriter, r *http.Request) {
 		learningChoices(labels.chooseCountry, labels.countryIntro, countries))
 }
 
-func renderCourseContents(w http.ResponseWriter, r *http.Request) {
+func (pages learningRoutes) renderCourseContents(w http.ResponseWriter, r *http.Request) {
 	locale := r.PathValue("locale")
 	course, found := catalog.FindCourse(r.PathValue("courseSlug"))
 	if !supportsHomeLanguage(locale) || !found {
@@ -59,13 +66,22 @@ func renderCourseContents(w http.ResponseWriter, r *http.Request) {
 	outlineSections := make([]outlineSection, 0, len(curriculum))
 	sectionTitles := make(map[string]string, len(curriculum))
 	for _, section := range curriculum {
+		href := theoryPaths[section.TheoryID]
+		_, err := pages.library.Lecture(course.Jurisdiction, section.ID, locale)
+		switch {
+		case err == nil:
+			href = sectionPath(locale, course.Slug, section.ID)
+		case !errors.Is(err, fs.ErrNotExist):
+			writeMaterialError(w, r, err)
+			return
+		}
 		prerequisites := make([]learningLink, 0, len(section.Prerequisites))
 		for _, id := range section.Prerequisites {
 			prerequisites = append(prerequisites, learningLink{title: sectionTitles[id], href: "#" + id})
 		}
 		outlineSections = append(outlineSections, outlineSection{
 			CurriculumSection: section,
-			theoryHref:        theoryPaths[section.TheoryID],
+			theoryHref:        href,
 			prerequisites:     prerequisites,
 		})
 		sectionTitles[section.ID] = section.Title
@@ -143,7 +159,7 @@ func outlineLevels(sections []outlineSection, labels learningLabels) []outlineLe
 	return levels
 }
 
-func renderCourseSection(w http.ResponseWriter, r *http.Request) {
+func (pages learningRoutes) renderCourseSection(w http.ResponseWriter, r *http.Request) {
 	locale := r.PathValue("locale")
 	course, found := catalog.FindCourse(r.PathValue("courseSlug"))
 	if !found || !course.SupportsLanguage(locale) {
@@ -151,6 +167,15 @@ func renderCourseSection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sectionSlug := r.PathValue("sectionSlug")
+	lecture, err := pages.library.Lecture(course.Jurisdiction, sectionSlug, locale)
+	switch {
+	case err == nil:
+		pages.renderMarkdownLecture(w, r, course, sectionSlug, locale, lecture)
+		return
+	case !errors.Is(err, fs.ErrNotExist):
+		writeMaterialError(w, r, err)
+		return
+	}
 	for _, section := range catalog.Sections(course.Jurisdiction, locale) {
 		if section.Slug != sectionSlug {
 			continue
@@ -168,7 +193,7 @@ func renderCourseSection(w http.ResponseWriter, r *http.Request) {
 				}
 				return sectionPath(lang, course.Slug, section.Slug)
 			},
-			learningTheory(section.Title, section.Theory, practice))
+			learningTheory(section.Title, theoryParagraphs(section.Theory), practice))
 		return
 	}
 	http.NotFound(w, r)
@@ -183,6 +208,7 @@ type learningLabels struct {
 	chooseCountry, countryIntro         string
 	germany, ukraine                    string
 	home, countries, contents, practice string
+	openPractice, hint                  string
 	chooseLanguage, availableLanguages  string
 	level, prerequisites                string
 	levels                              string
@@ -210,6 +236,8 @@ func learningText(lang string) learningLabels {
 			countries:          "Zur Länderauswahl",
 			contents:           "Kursübersicht",
 			practice:           "Übung zu Soll und Haben (auf Ukrainisch)",
+			openPractice:       "Zur Übung",
+			hint:               "Hinweis",
 			chooseLanguage:     "Kurssprache wählen",
 			availableLanguages: "Dieser Kurs ist auf %s verfügbar.",
 			level:              "Stufe",
@@ -228,6 +256,8 @@ func learningText(lang string) learningLabels {
 			home:               "Home",
 			countries:          "Back to country selection",
 			contents:           "Course contents",
+			openPractice:       "Go to practice",
+			hint:               "Hint",
 			chooseLanguage:     "Choose a course language",
 			availableLanguages: "This course is available in %s.",
 			level:              "Level",
@@ -247,6 +277,8 @@ func learningText(lang string) learningLabels {
 			countries:          "До вибору країни",
 			contents:           "Зміст курсу",
 			practice:           "Вправа на дебет і кредит",
+			openPractice:       "Перейти до практики",
+			hint:               "Підказка",
 			chooseLanguage:     "Обери мову курсу",
 			availableLanguages: "Цей курс доступний %s.",
 			level:              "Рівень",
