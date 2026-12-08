@@ -30,9 +30,14 @@ type Lecture struct {
 	ID, Title, Body string
 }
 
-// Practice contains the material a learner can see before submitting an answer.
+const TheoryPractice = "practice-theory"
+
+// Practice describes a localized exercise. Its answer key and solution stay in the library.
 type Practice struct {
-	Title, Body, Hint string
+	ID, Type, Title, Body, Hint string
+	Version                     int
+	correctOptions              []int
+	solution                    string
 }
 
 type header struct {
@@ -45,6 +50,9 @@ type header struct {
 	Title         string `json:"title"`
 	Status        string `json:"status"`
 	LessonID      string `json:"lesson_id"`
+	Grading       struct {
+		CorrectOptions []int `json:"correct_options"`
+	} `json:"grading"`
 }
 
 func (l Library) Lecture(country, topic, locale string) (Lecture, error) {
@@ -96,18 +104,46 @@ func (l Library) Practices(country, topic, locale, lessonID string) ([]Practice,
 			continue
 		}
 		switch meta.Type {
-		case "practice-theory", "posting", "balance-change", "linked-postings", "t-account-cycle", "calculation", "source-document-posting":
+		case TheoryPractice, "posting", "balance-change", "linked-postings", "t-account-cycle", "calculation", "source-document-posting":
 			// All practice types use the same Markdown presentation before submission.
 		default:
 			return nil, fmt.Errorf("%s: unknown practice type %q", filename, meta.Type)
 		}
-		prompt, hint, found := practicePrompt(body)
+		prompt, hint, solution, found := practiceParts(body)
 		if !found || strings.TrimSpace(prompt) == "" {
 			return nil, fmt.Errorf("%s: expected a prompt and a separate solution section", filename)
 		}
-		practices = append(practices, Practice{Title: meta.Title, Body: prompt, Hint: hint})
+		practices = append(practices, Practice{
+			ID: meta.ID, Type: meta.Type, Version: meta.Version,
+			Title: meta.Title, Body: prompt, Hint: hint,
+			correctOptions: meta.Grading.CorrectOptions, solution: solution,
+		})
 	}
 	return practices, nil
+}
+
+// TheoryAssessment finds the shared answer key for the submitted exercise version
+// and the solution in the learner's language.
+func (l Library) TheoryAssessment(country, topic, lessonID string, locales []string, exercise Practice) (correctOptions []int, solution string, err error) {
+	for _, locale := range locales {
+		variants, err := l.Practices(country, topic, locale, lessonID)
+		if err != nil {
+			return nil, "", err
+		}
+		for _, variant := range variants {
+			if variant.Type != TheoryPractice || variant.ID != exercise.ID || variant.Version != exercise.Version || variant.correctOptions == nil {
+				continue
+			}
+			if correctOptions != nil {
+				return nil, "", fmt.Errorf("multiple answer keys for exercise %q version %d", exercise.ID, exercise.Version)
+			}
+			correctOptions = variant.correctOptions
+		}
+	}
+	if correctOptions == nil || exercise.solution == "" {
+		return nil, "", fmt.Errorf("incomplete assessment for exercise %q version %d", exercise.ID, exercise.Version)
+	}
+	return correctOptions, exercise.solution, nil
 }
 
 func (l Library) read(filename, jurisdiction, locale string) (header, string, error) {
@@ -148,18 +184,20 @@ func validSegment(segment string) bool {
 	return segment != "." && fs.ValidPath(segment) && !strings.ContainsAny(segment, "/\\:")
 }
 
-func practicePrompt(body string) (prompt, hint string, found bool) {
+func practiceParts(body string) (prompt, hint, solution string, found bool) {
 	var question, help strings.Builder
 	part := &question
+	remaining := body
 	for line := range strings.Lines(body) {
+		remaining = remaining[len(line):]
 		switch strings.TrimSpace(line) {
 		case "<!-- hint -->":
 			part = &help
 		case "<!-- solution -->":
-			return strings.TrimSpace(question.String()), strings.TrimSpace(help.String()), true
+			return strings.TrimSpace(question.String()), strings.TrimSpace(help.String()), strings.TrimSpace(remaining), true
 		default:
 			part.WriteString(line)
 		}
 	}
-	return "", "", false
+	return "", "", "", false
 }

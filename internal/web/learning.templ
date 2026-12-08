@@ -145,20 +145,71 @@ templ learningTheory(title string, body templ.Component, practice *learningLink)
     </article>
 }
 
-templ learningPractice(title, hintLabel string, exercises []practiceView) {
+templ learningPractice(title, hintLabel string, labels theoryLabels, exercises []practiceView) {
     <article class="study-content study-paper practice-paper">
         <h1>{ title }</h1>
         for _, exercise := range exercises {
             <section class="theory-copy">
                 <h2>{ exercise.title }</h2>
-                @exercise.body
-                if exercise.hint != nil {
-                    <details>
-                        <summary>{ hintLabel }</summary>
-                        @exercise.hint
-                    </details>
+                if exercise.theory != nil {
+                    @theoryPracticeForm(exercise.theory, labels, hintLabel, exercise.hint)
+                } else {
+                    @exercise.body
+                    @practiceHint(hintLabel, exercise.hint)
                 }
             </section>
         }
     </article>
+}
+
+templ practiceHint(label string, hint templ.Component) {
+    if hint != nil {
+        <details>
+            <summary>{ label }</summary>
+            @hint
+        </details>
+    }
+}
+
+templ theoryPracticeForm(form *theoryFormView, labels theoryLabels, hintLabel string, hint templ.Component) {
+    <form method="post" action={ "#" + form.feedbackID }>
+        <input type="hidden" name="exercise_id" value={ form.id }/>
+        <input type="hidden" name="version" value={ form.version }/>
+        for _, paragraph := range form.intro {
+            @paragraph
+        }
+        @practiceHint(hintLabel, hint)
+        for _, question := range form.questions {
+            <fieldset class="theory-question">
+                <legend>@question.title</legend>
+                for _, paragraph := range question.context {
+                    @paragraph
+                }
+                for i, option := range question.options {
+                    <label class="theory-choice">
+                        <input type="radio" name={ question.field } value={ strconv.Itoa(i + 1) } checked?={ question.selected == i + 1 }/>
+                        <span>@option</span>
+                    </label>
+                }
+                if question.feedback != "" {
+                    <p class="theory-question-feedback">{ question.feedback }</p>
+                }
+            </fieldset>
+        }
+        <button type="submit">{ labels.submit }</button>
+        if form.message != "" || form.score != "" {
+            <div id={ form.feedbackID }>
+                if form.message != "" {
+                    <p role="alert">{ form.message }</p>
+                }
+                if form.score != "" {
+                    <h3>{ form.score }</h3>
+                    <details>
+                        <summary>{ labels.solution }</summary>
+                        @form.solution
+                    </details>
+                }
+            </div>
+        }
+    </form>
 }

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
+	"slices"
+	"strconv"
 
 	"github.com/a-h/templ"
 	"github.com/yuin/goldmark"
@@ -53,19 +55,61 @@ func (pages learningRoutes) renderLessonPractice(w http.ResponseWriter, r *http.
 		return
 	}
 
-	exercises := make([]practiceView, 0, len(practices))
-	for _, practice := range practices {
-		exercise := practiceView{title: practice.Title, body: markdownComponent(practice.Body)}
-		if practice.Hint != "" {
-			exercise.hint = markdownComponent(practice.Hint)
+	submitted := -1
+	if r.Method == http.MethodPost {
+		w.Header().Set("Cache-Control", "no-store")
+		r.Body = http.MaxBytesReader(w, r.Body, 4096)
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+			return
 		}
-		exercises = append(exercises, exercise)
+		ids, versions := r.PostForm["exercise_id"], r.PostForm["version"]
+		if len(ids) == 1 && len(versions) == 1 {
+			submitted = slices.IndexFunc(practices, func(p content.Practice) bool {
+				return p.Type == content.TheoryPractice && p.ID == ids[0] && strconv.Itoa(p.Version) == versions[0]
+			})
+		}
+		if submitted < 0 {
+			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+			return
+		}
+	}
+
+	theoryLabels := theoryText(locale)
+	exercises := make([]practiceView, 0, len(practices))
+	for i, exercise := range practices {
+		view := practiceView{title: exercise.Title}
+		if exercise.Hint != "" {
+			view.hint = markdownComponent(exercise.Hint)
+		}
+		if exercise.Type == content.TheoryPractice {
+			form, err := newTheoryForm(exercise, i+1)
+			if err != nil {
+				writeMaterialError(w, r, err)
+				return
+			}
+			if i == submitted {
+				key, solution, err := pages.library.TheoryAssessment(course.Jurisdiction, topic, lecture.ID, course.Languages, exercise)
+				if err != nil {
+					writeMaterialError(w, r, err)
+					return
+				}
+				if err := form.grade(r.PostForm, key, solution, theoryLabels); err != nil {
+					writeMaterialError(w, r, err)
+					return
+				}
+			}
+			view.theory = &form
+		} else {
+			view.body = markdownComponent(exercise.Body)
+		}
+		exercises = append(exercises, view)
 	}
 	labels := learningText(locale)
 	serveLearningPage(w, r, locale, labels.openPractice+" · "+lecture.Title,
 		learningLink{title: lecture.Title, href: sectionPath(locale, course.Slug, topic)},
 		pages.markdownLanguagePath(course, topic, true),
-		learningPractice(lecture.Title, labels.hint, exercises))
+		learningPractice(lecture.Title, labels.hint, theoryLabels, exercises))
 }
 
 func (pages learningRoutes) markdownLanguagePath(course catalog.Course, topic string, practice bool) func(string) string {
@@ -99,6 +143,7 @@ func writeMaterialError(w http.ResponseWriter, r *http.Request, err error) {
 type practiceView struct {
 	title      string
 	body, hint templ.Component
+	theory     *theoryFormView
 }
 
 func markdownComponent(markdown string) templ.Component {

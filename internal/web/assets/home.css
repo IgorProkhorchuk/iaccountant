@@ -377,14 +377,14 @@ body:has(> main > .study-content) {
 }
 .practice-paper legend { padding-inline: .25rem; font-weight: 700; }
 .practice-paper label { display: block; font-size: .9rem; font-weight: 650; }
-.practice-paper :is(input, select, button) {
+.practice-paper :is(input:not([type="radio"], [type="hidden"]), select, button) {
     min-height: 44px;
     max-width: 100%;
     padding: .4rem .55rem;
     border-radius: .35rem;
     font: inherit;
 }
-.practice-paper :is(input, select) {
+.practice-paper :is(input:not([type="radio"], [type="hidden"]), select) {
     width: 100%;
     min-width: 0;
     border: 1px solid var(--control-border);
@@ -407,6 +407,18 @@ body:has(> main > .study-content) {
     font-weight: 700;
 }
 .practice-paper button:hover { background: var(--ink); }
+.practice-paper .theory-question { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+.practice-paper .theory-choice {
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+    min-height: 44px;
+    padding-block: .35rem;
+    font-weight: normal;
+    cursor: pointer;
+}
+.theory-choice input { flex: 0 0 auto; margin: 0; accent-color: var(--green); }
+.practice-paper .theory-question-feedback { margin-block: .35rem 0; font-weight: 650; }
 .practice-paper section#posting-feedback {
     margin-block-start: 1.25rem;
     padding-block-start: .25rem;

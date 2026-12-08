@@ -38,6 +38,8 @@ func routerWithLibrary(library content.Library) *http.ServeMux {
 	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/languages", renderCourseLanguages)
 	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/sections/{sectionSlug}", learning.renderCourseSection)
 	mux.HandleFunc("GET /{locale}/courses/{courseSlug}/sections/{sectionSlug}/practice", learning.renderLessonPractice)
+	mux.Handle("POST /{locale}/courses/{courseSlug}/sections/{sectionSlug}/practice",
+		http.NewCrossOriginProtection().Handler(http.HandlerFunc(learning.renderLessonPractice)))
 	registerLegacyRedirects(mux)
 
 	assets := http.FileServerFS(homeAssets)
