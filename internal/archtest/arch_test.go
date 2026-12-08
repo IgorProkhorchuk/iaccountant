@@ -26,15 +26,16 @@ import (
 // module cannot appear without a conscious decision about its dependencies.
 var allowedModuleImports = map[string][]string{
 	"catalog":  {},
+	"content":  {},
 	"practice": {"catalog"},
 	"accounts": {},
 	"sqlite":   {},
-	"web":      {"catalog", "practice", "accounts"},
+	"web":      {"catalog", "content", "practice", "accounts"},
 }
 
 // transportFree are modules with application logic and persistence. They must
 // not know about HTTP or templ: handlers and templates live in web.
-var transportFree = []string{"catalog", "practice", "accounts", "sqlite"}
+var transportFree = []string{"catalog", "content", "practice", "accounts", "sqlite"}
 
 var transportImports = []string{
 	"net/http",
