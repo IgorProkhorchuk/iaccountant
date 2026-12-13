@@ -1,0 +1,92 @@
+package web
+
+import "strconv"
+
+templ tAccountPracticeForm(form *tAccountFormView) {
+    <form class="t-account-form" id={ form.anchor } method="post" action={ "#" + form.anchor }>
+        <input type="hidden" name="exercise_id" value={ form.id }/>
+        <input type="hidden" name="version" value={ form.version }/>
+        if form.message != "" {
+            <p role="alert" data-request-error>{ form.message }</p>
+        }
+        if form.score != "" {
+            <h3 role="status">{ form.score }</h3>
+        }
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{ form.labels.debit }</th>
+                    <th scope="col">{ form.labels.credit }</th>
+                </tr>
+            </thead>
+            <tbody>
+                for _, row := range form.rows {
+                    <tr>
+                        <td>
+                            <label>
+                                { row.label }
+                                <input type="text" inputmode="decimal" name={ row.field + "-debit" } value={ row.debit }
+                                    aria-label={ row.label + " · " + form.labels.debit } aria-invalid={ strconv.FormatBool(row.debitInvalid) }/>
+                                if row.feedback != "" && row.credit == "" {
+                                    <span class="t-account-feedback">{ row.feedback }</span>
+                                }
+                            </label>
+                        </td>
+                        <td>
+                            <label>
+                                { row.label }
+                                <input type="text" inputmode="decimal" name={ row.field + "-credit" } value={ row.credit }
+                                    aria-label={ row.label + " · " + form.labels.credit } aria-invalid={ strconv.FormatBool(row.creditInvalid) }/>
+                                if row.feedback != "" && row.credit != "" {
+                                    <span class="t-account-feedback">{ row.feedback }</span>
+                                }
+                            </label>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td>
+                        { form.labels.debitTurnover }
+                        if form.result != nil {
+                            <output aria-label={ form.labels.debitTurnover }>{ form.result.debitTurnover }</output>
+                        }
+                    </td>
+                    <td>
+                        { form.labels.creditTurnover }
+                        if form.result != nil {
+                            <output aria-label={ form.labels.creditTurnover }>{ form.result.creditTurnover }</output>
+                        }
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        if form.result == nil {
+                            { "Δ " + form.labels.ending }
+                        } else if form.result.debitBalance != "" {
+                            { "Δ " + form.labels.debitBalance }
+                            <output aria-label={ form.labels.debitBalance }>{ form.result.debitBalance }</output>
+                        } else if form.result.creditBalance == "" {
+                            { "Δ " + form.labels.ending }
+                            <output aria-label={ form.labels.ending }>0</output>
+                        }
+                    </td>
+                    <td>
+                        if form.result != nil && form.result.creditBalance != "" {
+                            { "Δ " + form.labels.creditBalance }
+                            <output aria-label={ form.labels.creditBalance }>{ form.result.creditBalance }</output>
+                        }
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        <button type="submit">{ form.labels.submit }</button>
+        if form.solution != nil {
+            <details>
+                <summary>{ form.solutionLabel }</summary>
+                @form.solution
+            </details>
+        }
+    </form>
+}

@@ -1,0 +1,80 @@
+package web
+
+templ homePage(lang string, copy homeCopy) {
+    <!DOCTYPE html>
+    <html lang={ lang }>
+        <head>
+            <meta charset="utf-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <meta name="description" content={ copy.intro }/>
+            <title>{ copy.heading } | iaccountant</title>
+            @siteFavicon()
+            <link rel="stylesheet" href="/assets/home.css"/>
+        </head>
+        <body>
+            <a class="skip-link" href="#main">{ copy.skip }</a>
+            @siteHeader(lang, pageLanguageMenu(lang, homePath))
+            <main id="main">
+                <section class="shell hero" aria-labelledby="hero-title">
+                    <div class="hero-copy">
+                        <h1 id="hero-title">{ copy.heading }</h1>
+                        <p>{ copy.intro }</p>
+                        <div class="hero-actions">
+                            <a class="button button-primary" href={ courseSelectionPath(lang) }>
+                                { copy.start } <span aria-hidden="true">→</span>
+                            </a>
+                        </div>
+                    </div>
+                    <figure class="hero-media">
+                        <img src="/assets/home-hero.jpg" alt="" fetchpriority="high"/>
+                    </figure>
+                </section>
+            </main>
+            @siteFooter(lang, copy.notice)
+        </body>
+    </html>
+}
+
+templ siteFavicon() {
+    <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23f8f6ef%22%2F%3E%3Ctext%20x%3D%222%22%20y%3D%2225%22%20fill%3D%22%23143427%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-weight%3D%22bold%22%20textLength%3D%2222%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3Eib%3C%2Ftext%3E%3Ccircle%20cx%3D%2227.7%22%20cy%3D%2223%22%20r%3D%222.15%22%20fill%3D%22%23925e12%22%2F%3E%3C%2Fsvg%3E"/>
+}
+
+templ siteBrand(lang string) {
+    <a class="brand" href={ homePath(lang) } aria-label={ "Ich, der Buchhalter — " + learningText(lang).home }>
+        <span class="brand-mark" aria-hidden="true">ib<span>.</span></span>
+        <span lang="de">Ich, der<br/><strong>Buchhalter</strong></span>
+    </a>
+}
+
+templ siteHeader(lang string, menu languageMenu) {
+    <header class="site-header">
+        <div class="shell header-layout">
+            @siteBrand(lang)
+            <nav class="language-switch" aria-label={ menu.label }>
+                <details>
+                    <summary aria-label={ menu.label + ", " + menu.currentName }>{ menu.currentLabel }</summary>
+                    <ul>
+                        for _, option := range menu.options {
+                            <li>
+                                if option.current {
+                                    <span class="language-option" lang={ option.tag } aria-current="true">{ option.name }</span>
+                                } else {
+                                    <a class="language-option" href={ option.href } lang={ option.tag } hreflang={ option.tag }>{ option.name }</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </details>
+            </nav>
+        </div>
+    </header>
+}
+
+templ siteFooter(lang, notice string) {
+    <footer class="site-footer">
+        <div class="shell footer-layout">
+            @siteBrand(lang)
+            <p>{ notice }</p>
+        </div>
+    </footer>
+}

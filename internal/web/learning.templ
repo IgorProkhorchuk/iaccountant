@@ -1,0 +1,218 @@
+package web
+
+import "strconv"
+
+type learningLink struct {
+    title, href, lang, flag string
+}
+
+templ learningPage(lang, title string, back learningLink, menu languageMenu, content templ.Component) {
+    <!DOCTYPE html>
+    <html lang={ lang }>
+        <head>
+            <meta charset="utf-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <title>{ title } | iaccountant</title>
+            @siteFavicon()
+            <link rel="stylesheet" href="/assets/home.css"/>
+        </head>
+        <body>
+            <a class="skip-link" href="#main">{ homeText(lang).skip }</a>
+            @siteHeader(lang, menu)
+            <main id="main" class="shell learning">
+                <a class="text-link learning-back" href={ back.href }>
+                    <span aria-hidden="true">←</span> { back.title }
+                </a>
+                @content
+            </main>
+            @siteFooter(lang, homeText(lang).notice)
+        </body>
+    </html>
+}
+
+templ learningChoices(title, intro string, links []learningLink) {
+    <h1>{ title }</h1>
+    <p class="learning-intro">{ intro }</p>
+    <ul class="track-grid learning-options">
+        for _, link := range links {
+            <li>
+                <a
+                    class="learning-card"
+                    href={ link.href }
+                    if link.lang != "" {
+                        lang={ link.lang }
+                        hreflang={ link.lang }
+                    }
+                >
+                    if link.flag != "" {
+                        <span class={ "flag " + link.flag } aria-hidden="true"></span>
+                    }
+                    <strong>{ link.title }</strong>
+                    <span class="learning-arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+templ learningContents(country string, labels learningLabels, levels []outlineLevel) {
+    <div class="study-content contents-layout">
+        <header class="contents-heading">
+            <p class="contents-country">{ country }</p>
+            <h1>{ labels.contents }</h1>
+        </header>
+        <nav class="contents-nav" aria-label={ labels.levels }>
+            <ul>
+                for _, level := range levels {
+                    <li>
+                        <a href={ "#" + level.id }>
+                            <span class="outline-level">{ level.label }</span>
+                            <span>{ level.name }</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </nav>
+        <div class="contents-levels">
+            for _, level := range levels {
+                <section class="contents-level" id={ level.id } aria-labelledby={ level.id + "-title" }>
+                    <header class="level-heading">
+                        <p class="outline-level">{ level.label }</p>
+                        <h2 id={ level.id + "-title" }>{ level.name }</h2>
+                    </header>
+                    <ol class="section-list" start={ strconv.Itoa(level.start) }>
+                        for _, section := range level.sections {
+                            @outlineEntry(section, labels.prerequisites)
+                        }
+                    </ol>
+                </section>
+            }
+        </div>
+    </div>
+}
+
+templ outlineEntry(section outlineSection, prerequisitesLabel string) {
+    <li class="outline-card" id={ section.ID }>
+        <h3>
+            if section.theoryHref != "" {
+                <a class="outline-link" href={ section.theoryHref }>
+                    { section.Title }
+                    <span aria-hidden="true">→</span>
+                </a>
+            } else {
+                { section.Title }
+            }
+        </h3>
+        <p class="outline-goal">{ section.Goal }</p>
+        @outlineTopics(section.Topics)
+        if len(section.prerequisites) > 0 {
+            <p class="outline-prerequisites">
+                <strong>{ prerequisitesLabel }</strong>{ " " }
+                for i, link := range section.prerequisites {
+                    if i > 0 {
+                        { ", " }
+                    }
+                    <a href={ link.href }>{ link.title }</a>
+                }
+            </p>
+        }
+    </li>
+}
+
+templ outlineTopics(topics []string) {
+    <ul class="outline-topics">
+        for _, topic := range topics {
+            <li>{ topic }</li>
+        }
+    </ul>
+}
+
+templ theoryParagraphs(paragraphs []string) {
+    for _, paragraph := range paragraphs {
+        <p>{ paragraph }</p>
+    }
+}
+
+templ learningTheory(title string, body templ.Component, practice *learningLink) {
+    <article class="study-content study-paper" id="section-theory" aria-labelledby="theory-title">
+        <h1 id="theory-title">{ title }</h1>
+        <div class="theory-copy">
+            @body
+        </div>
+        if practice != nil {
+            <a class="button button-primary study-action" href={ practice.href } hreflang={ practice.lang }>{ practice.title }</a>
+        }
+    </article>
+}
+
+templ learningPractice(title, hintLabel string, labels theoryLabels, exercises []practiceView) {
+    <article class="study-content study-paper practice-paper">
+        <h1>{ title }</h1>
+        for _, exercise := range exercises {
+            <section class="theory-copy">
+                <h2>{ exercise.title }</h2>
+                if exercise.theory != nil {
+                    @theoryPracticeForm(exercise.theory, labels, hintLabel, exercise.hint)
+                } else {
+                    @exercise.body
+                    @practiceHint(hintLabel, exercise.hint)
+                    if exercise.tAccount != nil {
+                        @tAccountPracticeForm(exercise.tAccount)
+                    }
+                }
+            </section>
+        }
+    </article>
+}
+
+templ practiceHint(label string, hint templ.Component) {
+    if hint != nil {
+        <details>
+            <summary>{ label }</summary>
+            @hint
+        </details>
+    }
+}
+
+templ theoryPracticeForm(form *theoryFormView, labels theoryLabels, hintLabel string, hint templ.Component) {
+    <form method="post" action={ "#" + form.feedbackID }>
+        <input type="hidden" name="exercise_id" value={ form.id }/>
+        <input type="hidden" name="version" value={ form.version }/>
+        for _, paragraph := range form.intro {
+            @paragraph
+        }
+        @practiceHint(hintLabel, hint)
+        for _, question := range form.questions {
+            <fieldset class="theory-question">
+                <legend>@question.title</legend>
+                for _, paragraph := range question.context {
+                    @paragraph
+                }
+                for i, option := range question.options {
+                    <label class="theory-choice">
+                        <input type="radio" name={ question.field } value={ strconv.Itoa(i + 1) } checked?={ question.selected == i + 1 }/>
+                        <span>@option</span>
+                    </label>
+                }
+                if question.feedback != "" {
+                    <p class="theory-question-feedback">{ question.feedback }</p>
+                }
+            </fieldset>
+        }
+        <button type="submit">{ labels.submit }</button>
+        if form.message != "" || form.score != "" {
+            <div id={ form.feedbackID }>
+                if form.message != "" {
+                    <p role="alert">{ form.message }</p>
+                }
+                if form.score != "" {
+                    <h3>{ form.score }</h3>
+                    <details>
+                        <summary>{ labels.solution }</summary>
+                        @form.solution
+                    </details>
+                }
+            </div>
+        }
+    </form>
+}
