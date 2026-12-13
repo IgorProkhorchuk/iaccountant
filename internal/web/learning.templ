@@ -156,6 +156,9 @@ templ learningPractice(title, hintLabel string, labels theoryLabels, exercises [
                 } else {
                     @exercise.body
                     @practiceHint(hintLabel, exercise.hint)
+                    if exercise.tAccount != nil {
+                        @tAccountPracticeForm(exercise.tAccount)
+                    }
                 }
             </section>
         }

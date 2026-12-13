@@ -369,8 +369,16 @@ body:has(> main > .study-content) {
 }
 .theory-copy :is(th, td) + :is(th, td) { border-inline-start: 2px solid var(--green); }
 .theory-copy tbody tr + tr td { border-block-start: 1px solid var(--border); }
-.theory-copy .t-account + table { border: 0; border-radius: 0; }
-.theory-copy .t-account + table tbody tr:last-child td { border-block-start: 2px solid var(--green); }
+.theory-copy .t-account + table,
+.theory-copy .t-account-form > table { border: 0; border-radius: 0; }
+.theory-copy .t-account + table tbody tr:last-child td,
+.theory-copy .t-account-form tfoot tr:last-child td { border-block-start: 2px solid var(--green); }
+.theory-copy .t-account-form > table { margin: 0; }
+.theory-copy .t-account-form tfoot tr:first-child td { border-block-start: 1px solid var(--border); }
+.t-account-form input { text-align: end; }
+.t-account-form output { display: block; font-weight: 700; font-variant-numeric: tabular-nums; }
+.t-account-feedback { display: block; margin-block-start: .35rem; }
+.t-account-form [aria-invalid="true"] + .t-account-feedback { color: var(--error); }
 .theory-copy td > strong:only-child {
     display: block;
     margin-block-start: .2rem;

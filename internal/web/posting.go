@@ -80,8 +80,8 @@ func gradePosting(w http.ResponseWriter, r *http.Request) {
 		var cents int64
 		if row.Amount != "" {
 			var ok bool
-			cents, ok = parseEuroCents(row.Amount)
-			row.AmountError = !ok
+			cents, ok = parseMinorUnits(row.Amount)
+			row.AmountError = !ok || cents == 0
 		}
 		invalid = invalid || row.AccountError || row.SideError || row.AmountError
 		form.Rows[i] = row
@@ -101,13 +101,13 @@ func gradePosting(w http.ResponseWriter, r *http.Request) {
 	renderLesson(w, r, form)
 }
 
-func parseEuroCents(amount string) (int64, bool) {
+func parseMinorUnits(amount string) (int64, bool) {
 	whole, fraction, hasSeparator := strings.Cut(strings.ReplaceAll(amount, ",", "."), ".")
-	euros, err := strconv.ParseUint(whole, 10, 32)
+	units, err := strconv.ParseUint(whole, 10, 32)
 	if err != nil {
 		return 0, false
 	}
-	cents := int64(euros) * 100
+	minor := int64(units) * 100
 	if hasSeparator {
 		if len(fraction) == 1 {
 			fraction += "0"
@@ -119,9 +119,9 @@ func parseEuroCents(amount string) (int64, bool) {
 		if err != nil {
 			return 0, false
 		}
-		cents += int64(decimal)
+		minor += int64(decimal)
 	}
-	return cents, cents > 0
+	return minor, true
 }
 
 func lineExplanation(feedback practice.LineFeedback, account practice.Account) string {

@@ -68,7 +68,8 @@ func (pages learningRoutes) renderLessonPractice(w http.ResponseWriter, r *http.
 		ids, versions := r.PostForm["exercise_id"], r.PostForm["version"]
 		if len(ids) == 1 && len(versions) == 1 {
 			submitted = slices.IndexFunc(practices, func(p content.Practice) bool {
-				return p.Type == content.TheoryPractice && p.ID == ids[0] && strconv.Itoa(p.Version) == versions[0]
+				return (p.Type == content.TheoryPractice || p.Type == content.TAccountCycle) &&
+					p.ID == ids[0] && strconv.Itoa(p.Version) == versions[0]
 			})
 		}
 		if submitted < 0 {
@@ -84,7 +85,8 @@ func (pages learningRoutes) renderLessonPractice(w http.ResponseWriter, r *http.
 		if exercise.Hint != "" {
 			view.hint = markdownComponent(exercise.Hint)
 		}
-		if exercise.Type == content.TheoryPractice {
+		switch exercise.Type {
+		case content.TheoryPractice:
 			form, err := newTheoryForm(exercise, i+1)
 			if err != nil {
 				writeMaterialError(w, r, err)
@@ -102,7 +104,27 @@ func (pages learningRoutes) renderLessonPractice(w http.ResponseWriter, r *http.
 				}
 			}
 			view.theory = &form
-		} else {
+		case content.TAccountCycle:
+			form, err := newTAccountForm(exercise, locale, i+1)
+			if err != nil {
+				writeMaterialError(w, r, err)
+				return
+			}
+			if i == submitted {
+				if answer := form.summarize(r.PostForm); answer != nil {
+					key, solution, err := pages.library.TAccountAssessment(course.Jurisdiction, topic, lecture.ID, course.Languages, exercise)
+					if err == nil && key != nil {
+						err = form.grade(key, answer, solution, theoryLabels)
+					}
+					if err != nil {
+						writeMaterialError(w, r, err)
+						return
+					}
+				}
+			}
+			view.body = markdownComponent(exercise.Body)
+			view.tAccount = &form
+		default:
 			view.body = markdownComponent(exercise.Body)
 		}
 		exercises = append(exercises, view)
@@ -146,6 +168,7 @@ type practiceView struct {
 	title      string
 	body, hint templ.Component
 	theory     *theoryFormView
+	tAccount   *tAccountFormView
 }
 
 func markdownComponent(markdown string) templ.Component {
